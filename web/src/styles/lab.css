@@ -5,7 +5,7 @@
 .lab-side { display: grid; gap: 14px; min-width: 0; align-content: start; }
 .lab-views { display: grid; gap: 12px; }
 .lab-views.split { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.lab-view { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); min-width: 0; overflow: hidden; }
+.lab-view { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); min-width: 0; overflow: hidden; }
 .lab-view > header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: .86rem; }
 .lab-view > header b { font-weight: 600; }
 
@@ -50,13 +50,13 @@ svg.stage { display: block; width: 100%; min-width: 820px; height: auto; max-hei
 .timeline .cursor { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .timeline text { font: 10px var(--font-mono); fill: var(--muted); }
 
-.verdict { border: 1px solid var(--line); border-left-width: 4px; border-radius: 5px; padding: 10px 14px; background: var(--panel); }
+.verdict { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); padding: 10px 14px; background: var(--panel); }
 .verdict.ok { border-left-color: var(--ok); } .verdict.warn { border-left-color: var(--warn); } .verdict.bad { border-left-color: var(--bad); } .verdict.mute { border-left-color: var(--line-strong); }
 .verdict b { display: block; font-size: .98rem; }
 .verdict p { color: var(--muted); font-size: .86rem; margin-top: 2px; }
 .delta.better { color: var(--ok); } .delta.worse { color: var(--bad); } .delta.same { color: var(--muted); }
 
-.card-comp { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.card-comp { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .card-comp.on { border-color: var(--accent); }
 .card-comp > header { display: flex; align-items: center; gap: 9px; padding: 9px 11px; cursor: pointer; }
 .card-comp > header b { flex: 1 1 auto; font-size: .88rem; font-weight: 600; }
@@ -73,7 +73,7 @@ svg.stage { display: block; width: 100%; min-width: 820px; height: auto; max-hei
 .lab-side .tabs button { padding: 6px 8px; font-size: .82rem; }
 
 .rank-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.rank-col { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); min-width: 0; }
+.rank-col { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); min-width: 0; }
 .rank-col > h3 { padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: .86rem; }
 .rank { padding: 10px 12px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
 .rank:first-of-type { border-top: 0; }

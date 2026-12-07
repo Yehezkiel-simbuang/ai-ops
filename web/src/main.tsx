@@ -5,11 +5,14 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { ApiError } from './lib/api';
 import { toast } from './lib/toast';
+import { applyTheme, getTheme } from './lib/theme';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/lab.css';
+
+applyTheme(getTheme());
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: (count, e) => !(e instanceof ApiError && e.status < 500) && count < 2, refetchOnWindowFocus: false } },

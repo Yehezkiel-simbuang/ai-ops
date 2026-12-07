@@ -5,7 +5,7 @@ import type { Overview } from '@/api/types';
 import { mockApi, renderWithProviders } from '@/test/utils';
 import { AppShell, pageTitle } from './AppShell';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); localStorage.removeItem('aiops.theme'); localStorage.removeItem('aiops.nav.folded'); delete document.documentElement.dataset.theme; });
 
 const overview = (over: Partial<Overview> = {}): Overview => ({ servers: [], pending: [], incidents: [], recsWaiting: 0, maintenance: { overdue: 0, soon: 0 }, rotationDue: 0, runs: [], usage: { input: 0, output: 0, calls: 0, cost: 0, costKnown: true }, alerts: [], setupReady: true, monitorReady: true, ...over });
 const render = (o: Overview = overview(), route = '/monitor') => {
@@ -20,12 +20,28 @@ describe('pageTitle', () => {
 });
 
 describe('AppShell', () => {
+  it('tombol tema di bilah atas mengganti terang dan gelap untuk seluruh aplikasi dan mengingatnya', async () => {
+    render();
+    await userEvent.click(screen.getByRole('button', { name: 'Mode gelap' }));
+    expect(document.documentElement.dataset.theme).toBe('dark'); expect(localStorage.getItem('aiops.theme')).toBe('dark');
+    await userEvent.click(screen.getByRole('button', { name: 'Mode terang' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+  it('kelompok menu bisa dilipat dan diingat; kelompok halaman yang sedang dibuka tetap terbuka', async () => {
+    render();
+    const nav = screen.getByRole('navigation', { name: 'Navigasi utama' });
+    await userEvent.click(within(nav).getByRole('button', { name: /Uji/ }));
+    expect(within(nav).queryByRole('link', { name: /Playground/ })).toBeNull(); expect(JSON.parse(localStorage.getItem('aiops.nav.folded')!)).toEqual(['Uji']);
+    await userEvent.click(within(nav).getByRole('button', { name: /Pantau/ }));
+    expect(within(nav).getByRole('link', { name: /Monitor/ })).toBeInTheDocument();   // halaman Monitor terbuka, jadi kelompoknya tidak ikut terlipat
+    await userEvent.click(within(nav).getByRole('button', { name: /Uji/ })); expect(within(nav).getByRole('link', { name: /Playground/ })).toBeInTheDocument();
+  });
   it('menu dikelompokkan dan halaman aktif ditandai; bilah atas memuat nama halaman', async () => {
     render();
     const nav = screen.getByRole('navigation', { name: 'Navigasi utama' });
     expect(within(nav).getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual(['Pantau', 'Kelola', 'Uji', 'Lainnya']);
     expect(within(nav).getByRole('link', { name: /Monitor/ })).toHaveClass('active'); expect(within(nav).getByRole('link', { name: /Server/ })).not.toHaveClass('active');
-    expect(screen.getByRole('banner')).toHaveTextContent('Monitor');
+    expect(screen.getByRole('banner')).toHaveTextContent('Pantau/Monitor');
   });
 
   it('tombol menu membuka dan menutup; memilih halaman menutupnya; Escape juga menutup', async () => {

@@ -1,16 +1,25 @@
-/* Konsep: lembar kerja teknisi. Kertas hangat, tinta grafit, satu aksen oranye bata. Tanpa bayangan, tanpa gradasi. */
+/* Konsep: studio kerja yang bersih. Dasar abu sangat muda, panel putih bergaris tipis, aksen oranye untuk yang aktif dan tombol utama,
+   angka dan kode memakai huruf mono. Terang adalah bawaan; gelap tersedia lewat tombol di bilah atas (html[data-theme="dark"]), diingat di peramban. */
 :root {
-  --bg: #f3f2ee; --panel: #faf9f6; --panel-2: #edece7; --ink: #1d1f23; --muted: #5f636b; --line: #d9d7cf; --line-strong: #bcb9ae;
-  --accent: #b4541a; --accent-soft: #f1e2d5; --ok: #2c7a55; --warn: #9c6b0c; --bad: #b23a31; --info: #2f6fd6;
-  --c-in: #4f7fb5; --c-out: #b4541a; --code-bg: #121418; --code-ink: #e7e5e0;
-  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+  --bg: #f7f8fa; --panel: #ffffff; --panel-2: #f1f3f6; --sunken: #f3f5f8; --ink: #12151a; --ink-2: #3a4048; --muted: #6b7280; --faint: #aab1bb;
+  --line: #e4e7ec; --line-strong: #d4d8df;
+  --accent: #ea580c; --accent-hover: #c2410c; --accent-soft: #fdeee4; --on-accent: #ffffff; --primary: #ea580c;
+  --ok: #157f4b; --ok-bg: #e7f4ec; --warn: #b25e09; --warn-bg: #fbeedd; --bad: #b42318; --bad-bg: #fbe9e7; --info: #0284c7; --info-bg: #e3f1fa;
+  --c-in: #0284c7; --c-out: #ea580c; --code-bg: #f3f5f8; --code-ink: #12151a;
+  --c-crit: #b42318; --c-major: #ea580c; --c-minor: #b25e09; --c-info: #0284c7; --violet: #7c3aed; --indigo: #4f46e5; --sky: #0284c7; --emerald: #157f4b;
+  --radius: 6px; --radius-sm: 4px; --shadow-1: 0 1px 2px #12151a0d; --shadow-2: 0 4px 16px #12151a14;
+  --side-w: 220px; --top-h: 48px;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141619; --panel: #1a1d21; --panel-2: #22262b; --ink: #e7e5e0; --muted: #9a9ea6; --line: #2e3238; --line-strong: #444950;
-    --accent: #e0955a; --accent-soft: #34271d; --ok: #5fb98a; --warn: #d9a441; --bad: #e2766c; --info: #7aa7f0;
-    --c-in: #6f9bd1; --c-out: #d98e4a;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1116; --panel: #161a21; --panel-2: #1c222b; --sunken: #12161c; --ink: #edf0f4; --ink-2: #c2c9d2; --muted: #8b94a1; --faint: #5c6572;
+  --line: #262d38; --line-strong: #333b48;
+  --accent: #fb7a38; --accent-hover: #fd9a66; --accent-soft: #3a2216; --on-accent: #1a0d05; --primary: #fb7a38;
+  --ok: #4ccb8a; --ok-bg: #12291e; --warn: #f0a44b; --warn-bg: #2e2112; --bad: #f37366; --bad-bg: #321715; --info: #4cb3ef; --info-bg: #10263a;
+  --c-in: #4cb3ef; --c-out: #fb7a38; --code-bg: #12161c; --code-ink: #edf0f4;
+  --c-crit: #f37366; --c-major: #fb7a38; --c-minor: #f0a44b; --c-info: #4cb3ef; --violet: #a78bfa; --indigo: #818cf8; --sky: #4cb3ef; --emerald: #4ccb8a;
+  --shadow-1: 0 1px 2px #0000004d; --shadow-2: 0 4px 16px #00000066;
 }

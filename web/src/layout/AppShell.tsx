@@ -4,36 +4,37 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/Logo';
 import { q } from '@/api/queries';
 import { post } from '@/lib/api';
+import { getTheme, setTheme, type Theme } from '@/lib/theme';
 import { useApprovalAlert } from './useApprovalAlert';
 import {
-  IconChart, IconFlame, IconFlask, IconBook, IconCloud, IconScale, IconGauge, IconGlobe, IconHome, IconLayers, IconLock, IconMenu, IconPulse, IconServer, IconShield, IconSliders, IconTimer, IconWrench, IconClose, type IconType
+  IconChart, IconFlame, IconFlask, IconBook, IconCloud, IconScale, IconGauge, IconGlobe, IconHome, IconLayers, IconLock, IconMenu, IconPulse, IconServer, IconShield, IconSliders, IconSun, IconMoon, IconTimer, IconWrench, IconClose, IconChevronDown, type IconType
 } from '@/components/icons';
 
 interface NavItem { to: string; label: string; icon: IconType; badge?: 'pending' | 'incidents' | 'alerts' | 'setup' | 'servers' | 'inventory' | 'maintenance' | 'playground' }
-interface NavGroup { title: string; items: NavItem[] }
+interface NavGroup { title: string; icon: IconType; items: NavItem[] }
 
 /** Menu dikelompokkan menurut tujuan: yang dilihat tiap hari di atas, yang jarang dipakai di bawah. */
 const GROUPS: NavGroup[] = [
-  { title: 'Pantau', items: [
+  { title: 'Pantau', icon: IconHome, items: [
     { to: '/ringkasan', label: 'Ringkasan', icon: IconHome, badge: 'pending' },
     { to: '/monitor', label: 'Monitor', icon: IconPulse, badge: 'alerts' },
     { to: '/insiden', label: 'Insiden', icon: IconFlame, badge: 'incidents' },
     { to: '/server', label: 'Server', icon: IconServer, badge: 'servers' },
     { to: '/layanan', label: 'Layanan', icon: IconGlobe }
   ] },
-  { title: 'Kelola', items: [
+  { title: 'Kelola', icon: IconWrench, items: [
     { to: '/pemeliharaan', label: 'Pemeliharaan', icon: IconTimer, badge: 'maintenance' },
     { to: '/inventaris', label: 'Inventaris', icon: IconLayers, badge: 'inventory' },
     { to: '/cve', label: 'Cek CVE', icon: IconShield },
     { to: '/setup', label: 'Setup', icon: IconWrench, badge: 'setup' },
     { to: '/standar', label: 'Standar', icon: IconScale }
   ] },
-  { title: 'Uji', items: [
+  { title: 'Uji', icon: IconFlask, items: [
     { to: '/arsitektur', label: 'Arsitektur', icon: IconFlask },
     { to: '/playground', label: 'Playground', icon: IconCloud, badge: 'playground' },
     { to: '/uji-beban', label: 'Uji beban', icon: IconGauge }
   ] },
-  { title: 'Lainnya', items: [
+  { title: 'Lainnya', icon: IconSliders, items: [
     { to: '/token', label: 'Pemakaian token', icon: IconChart },
     { to: '/panduan', label: 'Panduan', icon: IconBook },
     { to: '/pengaturan', label: 'Pengaturan', icon: IconSliders }
@@ -45,12 +46,26 @@ function Count({ n, bad }: { n: number; bad?: boolean }) {
   return n > 0 ? <em className={`cnt${bad ? ' bad' : ''}`}>{n}</em> : null;
 }
 
-/** Nama halaman yang sedang dibuka, untuk bilah atas di layar kecil. */
-export const pageTitle = (path: string): string => ALL.find((i) => path === i.to || path.startsWith(`${i.to}/`))?.label ?? 'AI Ops';
+const match = (path: string, to: string) => path === to || path.startsWith(`${to}/`);
+/** Nama halaman yang sedang dibuka, untuk bilah atas. */
+export const pageTitle = (path: string): string => ALL.find((i) => match(path, i.to))?.label ?? 'AI Ops';
+const groupOf = (path: string): string | undefined => GROUPS.find((g) => g.items.some((i) => match(path, i.to)))?.title;
+
+/** Kelompok menu yang dilipat pengguna, diingat di peramban. */
+const FOLD_KEY = 'aiops.nav.folded';
+const readFolded = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const initials = (name: string) => name.split(/[^a-zA-Z0-9]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
 
 export function AppShell() {
-  const overview = useQuery(q.overview()).data, client = useQueryClient(), navigate = useNavigate(), { pathname } = useLocation();
+  const overview = useQuery(q.overview()).data, me = useQuery(q.me()).data, client = useQueryClient(), navigate = useNavigate(), { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(getTheme);
+  const [folded, setFolded] = useState<string[]>(readFolded);
+  const flip = () => { const t: Theme = theme === 'dark' ? 'light' : 'dark'; setTheme(t); setThemeState(t); };
+  const fold = (title: string) => {
+    const next = folded.includes(title) ? folded.filter((t) => t !== title) : [...folded, title];
+    setFolded(next); try { localStorage.setItem(FOLD_KEY, JSON.stringify(next)); } catch { /* tanpa penyimpanan: berlaku di halaman ini saja */ }
+  };
   const stuck = overview?.runs.filter((r) => r.status === 'needs_attention').length ?? 0;   // proses Setup yang berhenti karena perintah gagal
   const counts = { pending: overview?.pending.length ?? 0, incidents: overview?.incidents.length ?? 0, alerts: overview?.alerts.length ?? 0, setup: (overview?.pending.length ?? 0) + stuck,
     servers: overview?.servers.filter((s) => s.status === 'tidak terjangkau').length ?? 0,   // server yang tak terjangkau
@@ -72,32 +87,55 @@ export function AppShell() {
     client.clear();
     navigate('/login', { replace: true });
   };
+  const group = groupOf(pathname);
 
   return (
     <div className="app">
-      <header className="topbar">
-        <button type="button" className="menu-btn" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} aria-controls="menu-utama" onClick={() => setOpen(!open)}>
-          {open ? <IconClose size={20} aria-hidden /> : <IconMenu size={20} aria-hidden />}
-          {!open && attention > 0 && <em className="cnt bad dot">{attention}</em>}
-        </button>
-        <Logo size={20} title="" /><strong>{pageTitle(pathname)}</strong>
-      </header>
       <nav id="menu-utama" className={`side${open ? ' open' : ''}`} aria-label="Navigasi utama">
-        <div className="logo"><Logo size={24} title="" /><span>AI Ops</span></div>
-        {GROUPS.map((g) => (
-          <div key={g.title} className="navgroup" role="group" aria-label={g.title}>
-            <div className="navhead" aria-hidden>{g.title}</div>
-            {g.items.map(({ to, label, icon: Icon, badge }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>
-                <Icon size={16} aria-hidden /><span>{label}</span>{badge && <Count n={counts[badge]} bad={badge !== 'pending'} />}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-        <button type="button" className="navlink exit" onClick={logout}><IconLock size={16} aria-hidden /><span>Keluar</span></button>
+        <div className="brand"><span className="brand-mark"><Logo size={22} title="" /></span><div><b>AI Ops</b><small>Ops Console</small></div></div>
+        <div className="navscroll">
+          {GROUPS.map((g) => {
+            const shut = folded.includes(g.title) && group !== g.title;   // kelompok halaman yang sedang dibuka selalu terlihat
+            const groupCount = g.items.reduce((n, i) => n + (i.badge && i.badge !== 'pending' ? counts[i.badge] : 0), 0);
+            return (
+              <div key={g.title} className={`navgroup${shut ? ' shut' : ''}`} role="group" aria-label={g.title}>
+                <button type="button" className={`navhead${group === g.title ? ' here' : ''}`} aria-expanded={!shut} onClick={() => fold(g.title)}>
+                  <g.icon size={16} aria-hidden /><span>{g.title}</span>{shut && <Count n={groupCount} bad />}<IconChevronDown size={14} className="chev" aria-hidden />
+                </button>
+                {!shut && (
+                  <div className="navitems">
+                    {g.items.map(({ to, label, icon: Icon, badge }) => (
+                      <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>
+                        <Icon size={16} aria-hidden /><span>{label}</span>{badge && <Count n={counts[badge]} bad={badge !== 'pending'} />}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="userbox">
+          <span className="avatar" aria-hidden>{initials(me?.username ?? 'admin')}</span>
+          <div className="who"><b>{me?.username ?? 'admin'}</b><small>Administrator</small></div>
+          <button type="button" className="icon-btn exit" onClick={logout} aria-label="Keluar" title="Keluar"><IconLock size={15} aria-hidden /></button>
+        </div>
       </nav>
       {open && <div className="scrim" aria-hidden onClick={() => setOpen(false)} />}
-      <main aria-live="polite"><Outlet /></main>
+      <div className="frame">
+        <header className="topbar">
+          <button type="button" className="menu-btn" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} aria-controls="menu-utama" onClick={() => setOpen(!open)}>
+            {open ? <IconClose size={18} aria-hidden /> : <IconMenu size={18} aria-hidden />}
+            {!open && attention > 0 && <em className="cnt bad dot">{attention}</em>}
+          </button>
+          <nav className="crumbs" aria-label="Lokasi">{group && <><span>{group}</span><i aria-hidden>/</i></>}<strong>{pageTitle(pathname)}</strong></nav>
+          <div className="grow" />
+          <button type="button" className="icon-btn" onClick={flip} aria-label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} title={theme === 'dark' ? 'Mode terang' : 'Mode gelap'}>
+            {theme === 'dark' ? <IconSun size={16} aria-hidden /> : <IconMoon size={16} aria-hidden />}
+          </button>
+        </header>
+        <main aria-live="polite"><Outlet /></main>
+      </div>
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function ForcedPasswordChange() {
   const client = useQueryClient(), navigate = useNavigate();
   const logout = async () => { await post('/api/logout').catch(() => undefined); client.clear(); navigate('/login', { replace: true }); };
   return (
-    <div className="login-wrap">
+    <div className="login-wrap single">
       <div className="login-card" role="main">
         <div className="login-logo"><Logo size={48} /></div>
         <h1>Ganti password awal</h1>

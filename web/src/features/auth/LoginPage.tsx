@@ -23,15 +23,25 @@ export function LoginPage() {
 
   return (
     <div className="login-wrap">
-      <form className="login-card" onSubmit={submit} autoComplete="on">
-        <div className="login-logo"><Logo size={56} /></div>
-        <h1>AI Ops</h1>
-        <p className="note">Masuk untuk mengelola server dan agen setup.</p>
-        <Field label="Pengguna"><input name="username" autoComplete="username" required autoFocus {...bind('username')} /></Field>
-        <Field label="Password"><input name="password" type="password" autoComplete="current-password" required {...bind('password')} /></Field>
-        <button className="primary" type="submit" disabled={busy} style={{ justifyContent: 'center' }}>Masuk</button>
-        {error && <p className="err" role="alert">{error}</p>}
-      </form>
+      <aside className="login-art" aria-hidden>
+        <div className="brand-row"><Logo size={26} title="" /><span>AI Ops</span></div>
+        <div>
+          <h2>Server Anda, <em>dijaga</em> dan diatur dari satu tempat.</h2>
+          <p>Pantau kesehatan server, tangani insiden, dan jalankan setup lewat agen AI dengan setiap perintah berisiko menunggu persetujuan Anda.</p>
+          <div className="flow">PANTAU <b>→</b> SETUJUI <b>→</b> PULIHKAN</div>
+        </div>
+        <small className="note">Konsol operasi pribadi</small>
+      </aside>
+      <div className="login-side">
+        <form className="login-card" onSubmit={submit} autoComplete="on">
+          <div className="login-logo"><Logo size={40} /></div>
+          <div><h1>Masuk</h1><p className="note">Masuk untuk mengelola server dan agen setup.</p></div>
+          <Field label="Pengguna"><input name="username" autoComplete="username" required autoFocus {...bind('username')} /></Field>
+          <Field label="Password"><input name="password" type="password" autoComplete="current-password" required {...bind('password')} /></Field>
+          <button className="primary" type="submit" disabled={busy}>Masuk</button>
+          {error && <p className="err" role="alert">{error}</p>}
+        </form>
+      </div>
     </div>
   );
 }
