@@ -313,6 +313,17 @@ fieldset.tpl-fills legend { font-weight: 600; font-size: .88rem; padding: 0 6px;
 .item.accent-done .meta b { font-weight: 500; }
 .pager { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; }
 
+/* Chat per server */
+.chat { display: grid; gap: 10px; }
+.chat .log { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); max-height: 62vh; overflow-y: auto; }
+.chat .msg { max-width: 82ch; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.chat .msg.user { justify-self: end; background: var(--accent-soft); border-color: var(--accent); }
+.chat .msg.assistant { justify-self: start; background: var(--panel-2); }
+.chat .msg.sys { justify-self: stretch; max-width: none; border-color: var(--bad); color: var(--bad); }
+.chat .compose { display: flex; gap: 8px; align-items: flex-end; }
+.chat .compose textarea { flex: 1 1 auto; min-height: 44px; resize: vertical; }
+.card.halt { border-color: var(--bad); }
+
 /* Studio: panel bertajuk, tombol tanpa bayangan di tempat datar, tautan "kembali". */
 .tabs button, .pager button, .th-sort, button.linklike, button.navhead, .side button, .menu-btn, button.tpl, button.pg-card { box-shadow: none; }
 .tbl-wrap { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-1); }

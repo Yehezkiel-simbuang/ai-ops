@@ -15,7 +15,7 @@ export const PRESETS: Preset[] = [
   { id: 'mistral', label: 'Mistral', type: 'openai', baseUrl: 'https://api.mistral.ai/v1' },
   { id: 'ollama', label: 'Ollama (lokal)', type: 'openai', baseUrl: 'http://127.0.0.1:11434/v1', keyless: true }
 ];
-export const ROLES = ['setup', 'monitor'] as const;
+export const ROLES = ['setup', 'monitor', 'chat', 'audit'] as const;
 export type Role = (typeof ROLES)[number];
 const mask = (k: string): string => (k ? '****' + k.slice(-4) : '');
 
@@ -90,11 +90,11 @@ export async function topUpRun(id: string, addTurns: number, addTokens: number) 
   await db().exec('UPDATE runs SET max_turns=LEAST(max_turns+$2,$4), token_budget=LEAST(token_budget+$3,$5), updated=$6 WHERE id=$1', [id, addTurns, addTokens, RUN_CAPS.maxTurns, RUN_CAPS.tokenBudget, Date.now()]);
   return getRun(id);
 }
-export interface NewRun { name: string; serverId?: number | null; goal?: string; dir?: string; steps?: Array<{ title: string; detail?: string }>; maxTurns?: number; tokenBudget?: number }
+export interface NewRun { name: string; serverId?: number | null; goal?: string; dir?: string; repo?: string; steps?: Array<{ title: string; detail?: string }>; maxTurns?: number; tokenBudget?: number }
 export async function newRun(o: NewRun) {
   const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), now = Date.now();
   await db().tx(async (t) => {
-    await t.exec('INSERT INTO runs(id,name,server_id,goal,dir,status,created,updated,max_turns,token_budget) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [id, o.name, o.serverId ?? null, o.goal || '', o.dir || '', 'draft', now, now, o.maxTurns || 30, o.tokenBudget || 200000]);
+    await t.exec('INSERT INTO runs(id,name,server_id,goal,dir,status,created,updated,max_turns,token_budget,repo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [id, o.name, o.serverId ?? null, o.goal || '', o.dir || '', 'draft', now, now, o.maxTurns || 30, o.tokenBudget || 200000, o.repo || '']);
     let i = 0; for (const s of o.steps || []) await t.exec('INSERT INTO steps(run_id,n,title,detail) VALUES($1,$2,$3,$4)', [id, ++i, s.title, s.detail || '']);
   });
   await audit('pengguna', 'run.buat', `${id} ${o.name}`); return (await getRun(id))!;

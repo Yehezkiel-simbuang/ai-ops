@@ -21,7 +21,7 @@ import { toast } from '@/lib/toast';
 import { installCommand, installHelp } from './pubkey';
 
 const EMPTY = {
-  name: '', host: '', port: 22, username: '', key_path: '', ssh_key: '', services: '', notes: '', use_sudo: false, playground: false, exec_via: 'auto' as ExecVia
+  name: '', host: '', port: 22, username: '', key_path: '', ssh_key: '', ssh_password: '', services: '', notes: '', use_sudo: false, playground: false, exec_via: 'auto' as ExecVia
 };
 const EXEC_OPTIONS: Array<[ExecVia, string]> = [['auto', 'Otomatis (SSH bila ada kunci, jika tidak lewat agen)'], ['ssh', 'Selalu SSH'], ['agent', 'Selalu lewat agen di server']];
 
@@ -38,7 +38,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
   };
   const save = useAction(
     async () => {
-      const body = { ...values, port: Number(values.port), ssh_key: generate ? undefined : String(values.ssh_key).trim() || undefined, ...(generate ? { generate_key: true } : {}) } as unknown as ServerInput;
+      const body = { ...values, port: Number(values.port), ssh_key: generate ? undefined : String(values.ssh_key).trim() || undefined, ssh_password: String(values.ssh_password) || undefined, ...(generate ? { generate_key: true } : {}) } as unknown as ServerInput;
       return editing ? put(`/api/servers/${editing.id}`, body) : post('/api/servers', body);
     },
     {
@@ -47,7 +47,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
     }
   );
   const readyToSave = String(values.name).trim() !== '' && String(values.host).trim() !== '' && String(values.username).trim() !== '';
-  const hasKey = generate || String(values.ssh_key).trim() !== '' || String(values.key_path).trim() !== '' || !!editing?.has_ssh_key;   // SSH key wajib; login dengan password tidak didukung
+  const hasKey = generate || String(values.ssh_key).trim() !== '' || String(values.key_path).trim() !== '' || String(values.ssh_password) !== '' || !!editing?.has_ssh_key || !!editing?.has_ssh_password;   // butuh kunci SSH atau password
   const keyPlaceholder = editing?.has_ssh_key ? '(kunci tersimpan terenkripsi; tempel kunci baru untuk menggantinya)' : '-----BEGIN OPENSSH PRIVATE KEY-----';
   return (
     <form className="form" autoComplete="off" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
@@ -61,7 +61,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
         <Field label="Port"><input type="number" min={1} max={65535} {...bind('port')} /></Field>
       </div>
       <Hint icon={IconBook}><span>Belum punya kunci SSH atau belum tahu apa yang dilakukan di server? Ikuti <Link to="/panduan?bagian=kunci">panduan langkah demi langkah</Link> (Windows, macOS, Linux).</span></Hint>
-      <Field label="Kunci privat SSH (wajib, disimpan terenkripsi)" hint="Tempel isi berkas kunci tanpa passphrase. Tidak pernah ditampilkan kembali. Kosongkan bila memakai berkas di bawah. Login dengan password tidak didukung.">
+      <Field label="Kunci privat SSH (disimpan terenkripsi)" hint="Tempel isi berkas kunci tanpa passphrase. Tidak pernah ditampilkan kembali. Kosongkan bila memakai berkas di bawah, atau bila server hanya dijangkau dengan password.">
         <textarea className="mono" style={{ minHeight: 90, fontSize: '.78rem' }} spellCheck={false} autoComplete="off" disabled={generate} placeholder={generate ? 'Kunci akan dibuat otomatis saat Simpan. Kunci publiknya lalu ditampilkan untuk dipasang di server.' : keyPlaceholder} {...bind('ssh_key')} />
       </Field>
       <div className="row">
@@ -79,6 +79,9 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
         </Hint>
       )}
       <p className="lbl">Dua cara mudah: pilih berkas <code>aiops_key</code> dari komputer Anda (dibaca di browser lalu disimpan terenkripsi), atau minta aplikasi membuatkan pasangan kunci sehingga Anda hanya perlu memasang kunci publiknya di server.</p>
+      <Field label="Password SSH (alternatif bila belum ada kunci)" hint={editing?.has_ssh_password ? 'Password tersimpan terenkripsi; isi untuk menggantinya. Kunci SSH, bila ada, didahulukan. Pakai kunci SSH untuk server penting.' : 'Disimpan terenkripsi dan tidak pernah ditampilkan kembali. Kunci SSH, bila ada, didahulukan. Pakai kunci SSH untuk server penting.'}>
+        <input type="password" autoComplete="new-password" maxLength={256} placeholder={editing?.has_ssh_password ? '(password tersimpan)' : 'kosongkan bila memakai kunci'} {...bind('ssh_password')} />
+      </Field>
       <details>
         <summary className="lbl" style={{ cursor: 'pointer' }}>Opsi lanjutan: pakai berkas kunci di dalam kontainer (jarang dipakai)</summary>
         <Field label="Path berkas kunci di dalam kontainer aplikasi" hint="Hanya bila kunci Anda sengaja dipasang sebagai berkas di kontainer (mis. docker secret). Path ini ada di dalam kontainer, bukan di komputer Anda, dan berkasnya harus ada di sana. Kunci yang sudah tersimpan di atas didahulukan.">
@@ -93,7 +96,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
       </Field>
       <Field label="Catatan untuk agen" hint="Mis. peran server, hal yang tidak boleh disentuh, jam sibuk."><textarea {...bind('notes')} /></Field>
       <div className="row">
-        <button type="submit" className="primary" disabled={save.isPending || !hasKey} title={hasKey ? undefined : 'Isi kunci privat SSH atau path berkas kunci'}><IconCheck size={16} aria-hidden />{generate ? 'Simpan dan buat kunci' : 'Simpan'}</button>
+        <button type="submit" className="primary" disabled={save.isPending || !hasKey} title={hasKey ? undefined : 'Isi kunci privat SSH, path berkas kunci, atau password'}><IconCheck size={16} aria-hidden />{generate ? 'Simpan dan buat kunci' : 'Simpan'}</button>
         <Button icon={IconClose} onClick={() => { reset(EMPTY); onDone(); }}>Batal</Button>
       </div>
     </form>

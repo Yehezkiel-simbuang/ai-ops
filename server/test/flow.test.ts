@@ -171,12 +171,12 @@ describe('agen setup', () => {
   });
 });
 
-describe('SSH key wajib', () => {
+describe('Kredensial wajib (kunci SSH atau password)', () => {
   it('server tanpa kunci (tempel atau path) ditolak; dengan kunci diterima; ubah tanpa mengirim kunci mempertahankan yang lama', async () => {
     const h = await harness(); await login(h);
     try {
       const r = await h.call('POST', '/api/servers', { name: 'tanpa-kunci', host: '10.7.7.7', username: 'ops' });
-      expect(r.status).toBe(400); expect(r.json.error).toContain('Kunci SSH wajib');
+      expect(r.status).toBe(400); expect(r.json.error).toContain('Kredensial wajib');
       const pem = '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----';
       const ok = await h.call('POST', '/api/servers', { name: 'dengan-kunci', host: '10.7.7.8', username: 'ops', ssh_key: pem });
       expect(ok.status).toBe(200); expect(ok.json.has_ssh_key).toBe(true);

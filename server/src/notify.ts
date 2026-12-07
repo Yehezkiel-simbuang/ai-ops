@@ -152,6 +152,12 @@ export async function reminders(): Promise<void> {
 export function approvalPending(cmd: { command: string }, runName: string, serverName: string): void {
   fire(dispatch({ kind: 'approval', level: 'info', importance: 4, title: `[PERSETUJUAN] ${runName || 'Setup'} di ${serverName || 'server'}`, text: `Agen meminta izin menjalankan:\n${String(cmd.command).slice(0, 400)}\nBuka AI Ops > Ringkasan untuk menyetujui atau menolak.` }));
 }
+export function chatApprovalPending(command: string, serverName: string): void {
+  fire(dispatch({ kind: 'approval', level: 'info', importance: 4, title: `[PERSETUJUAN] Chat di ${serverName || 'server'}`, text: `Asisten chat meminta izin menjalankan:\n${String(command).slice(0, 400)}\nBuka AI Ops > Chat untuk menyetujui atau menolak.` }));
+}
+export function chatHalted(serverName: string, reason: string): void {
+  fire(dispatch({ kind: 'run', level: 'major', importance: 4, title: `[CHAT DIHENTIKAN] ${serverName || 'server'}`, text: `Penjaga audit menghentikan sesi chat.\n${String(reason).slice(0, 500)}` }));
+}
 export function stepFailed(runName: string, detail: string): void {
   fire(dispatch({ kind: 'run', level: 'major', importance: 4, title: `[PERLU DICEK] ${runName}`, text: `${detail.slice(0, 500)}\nBuka AI Ops > Setup untuk memeriksa.` }));
 }

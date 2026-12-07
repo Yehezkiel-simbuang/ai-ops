@@ -7,7 +7,7 @@ import { post } from '@/lib/api';
 import { getTheme, setTheme, type Theme } from '@/lib/theme';
 import { useApprovalAlert } from './useApprovalAlert';
 import {
-  IconChart, IconFlame, IconFlask, IconBook, IconCloud, IconScale, IconGauge, IconGlobe, IconHome, IconLayers, IconLock, IconMenu, IconPulse, IconServer, IconShield, IconSliders, IconSun, IconMoon, IconTimer, IconWrench, IconClose, IconChevronDown, type IconType
+  IconChart, IconFlame, IconFlask, IconBook, IconLearn, IconCloud, IconScale, IconGauge, IconGlobe, IconHome, IconLayers, IconLock, IconMenu, IconPulse, IconServer, IconShield, IconSliders, IconSpark, IconSun, IconMoon, IconTimer, IconWrench, IconClose, IconChevronDown, type IconType
 } from '@/components/icons';
 
 interface NavItem { to: string; label: string; icon: IconType; badge?: 'pending' | 'incidents' | 'alerts' | 'setup' | 'servers' | 'inventory' | 'maintenance' | 'playground' }
@@ -26,6 +26,7 @@ const GROUPS: NavGroup[] = [
     { to: '/pemeliharaan', label: 'Pemeliharaan', icon: IconTimer, badge: 'maintenance' },
     { to: '/inventaris', label: 'Inventaris', icon: IconLayers, badge: 'inventory' },
     { to: '/cve', label: 'Cek CVE', icon: IconShield },
+    { to: '/chat', label: 'Chat', icon: IconSpark },
     { to: '/setup', label: 'Setup', icon: IconWrench, badge: 'setup' },
     { to: '/standar', label: 'Standar', icon: IconScale }
   ] },
@@ -37,6 +38,7 @@ const GROUPS: NavGroup[] = [
   { title: 'Lainnya', icon: IconSliders, items: [
     { to: '/token', label: 'Pemakaian token', icon: IconChart },
     { to: '/panduan', label: 'Panduan', icon: IconBook },
+    { to: '/belajar', label: 'Belajar', icon: IconLearn },
     { to: '/pengaturan', label: 'Pengaturan', icon: IconSliders }
   ] }
 ];

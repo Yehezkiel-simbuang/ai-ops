@@ -55,7 +55,7 @@ AI Ops adalah aplikasi web yang dijalankan sendiri (self-hosted) untuk orang yan
 - Tulis tujuan, atau pilih salah satu dari **24 templat**, dan agen menyusun langkahnya. Setiap perubahan menunggu persetujuan Anda.
 - **Fondasi server**: pengamanan dasar (firewall, fail2ban, SSH), Docker dan Compose, backup terenkripsi (restic), Netdata.
 - **Aplikasi**: Node.js (Express + TypeScript), frontend React (Vite), layanan Go, Laravel, dan proyek docker-compose milik Anda.
-- **Data dan antrean**: PostgreSQL, MySQL/MariaDB, Redis, RabbitMQ, Qdrant.
+- **Data dan antrean**: PostgreSQL, MySQL, Redis, RabbitMQ, Qdrant.
 - **Jaringan dan TLS**: load balancer Nginx, load balancer HAProxy, Nginx dengan Let's Encrypt.
 - **Diagnosis dan tuning**: diagnosis umum, tuning MySQL dan PostgreSQL, tinjau web server dan host Docker.
 - Templat pemasangan tidak menebak: bagian `[ISI: ...]` (domain, repositori, port, alamat klien) wajib Anda isi. Rahasia dibangkitkan acak dan disimpan di berkas terbatas, tidak pernah tampil di perintah atau keluaran.

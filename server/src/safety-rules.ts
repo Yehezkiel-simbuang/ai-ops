@@ -98,18 +98,40 @@ export function awkSafe(a: string[]): boolean {
 
 // ---------- curl: hanya opsi yang dikenal aman; apa pun yang menulis berkas atau mengirim data diperlakukan sebagai perubahan
 const CURL_BOOL = /^-[sSfiIkv]+$|^--(silent|show-error|fail|head|insecure|include|verbose|compressed|http1\.1|ipv4|ipv6|no-keepalive)$/;
-const CURL_ARG = new Set(['-m', '--max-time', '--connect-timeout', '-w', '--write-out', '-H', '--header', '-A', '--user-agent', '--retry', '--retry-delay']);
+const CURL_ARG = new Set(['-m', '--max-time', '--connect-timeout', '-w', '--write-out', '-H', '--header', '-A', '--user-agent', '--retry', '--retry-delay', '--resolve']);
 export function curlSafe(a: string[]): boolean {
   for (let i = 0; i < a.length; i++) {
     const x = a[i]!;
     if (x[0] !== '-' || x === '-') continue;   // URL
     if (CURL_BOOL.test(x)) continue;
     if (x === '-o' || x === '--output') { if (a[++i] !== '/dev/null') return false; continue; }
-    if (x === '--output=/dev/null') continue;
+    if (x === '--output=/dev/null' || x.startsWith('--resolve=')) continue;   // tujuan --resolve diperiksa curlLocal
     if (CURL_ARG.has(x)) { if (a[++i] === undefined) return false; continue; }
     return false;   // -D, -c, -b, -K, -T, -d, -F, -X, -O, --remote-name, --json, --trace, --stderr, --libcurl, ...
   }
   return true;
+}
+
+/** Semua URL curl menuju mesin ini: localhost/127.0.0.1/[::1], atau host yang lewat --resolve dipetakan ke 127.0.0.1/::1.
+ *  --resolve ke alamat lain, atau URL ke host yang tidak dipetakan, berarti bukan lokal. */
+export function curlLocal(a: string[]): boolean {
+  const LOOP = new Set(['localhost', '127.0.0.1', '[::1]']), mapped = new Set<string>(), urls: string[] = [];
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]!;
+    const res = x === '--resolve' ? a[++i] : x.startsWith('--resolve=') ? x.slice(10) : undefined;
+    if (res !== undefined) {
+      const m = /^([^:\s]+):\d+:(127\.0\.0\.1|\[?::1\]?)$/.exec(res);
+      if (!m) return false;
+      mapped.add(m[1]!.toLowerCase()); continue;
+    }
+    if (x[0] === '-' && x !== '-') { if (CURL_ARG.has(x) || x === '-o' || x === '--output') i++; continue; }
+    urls.push(x);
+  }
+  if (!urls.length) return false;
+  return urls.every((u) => {
+    const host = (/^(?:https?:\/\/)?(\[[^\]]+\]|[^:/?#\s]+)/i.exec(u)?.[1] ?? '').toLowerCase();
+    return LOOP.has(host) || mapped.has(host);
+  });
 }
 
 // ---------- perintah informasi yang punya mode mengubah

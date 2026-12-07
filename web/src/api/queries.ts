@@ -5,7 +5,7 @@ import { get, qs } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import type {
   AgentOverview, IncidentPage, FleetAgent, PatchDetail, PatchOverview, PatchPlan, PatchPlanItem, AppConfig, AppSettings, AuditEntry, Channel, ChecksMeta, Credential, IncidentDetail, Incident, InventoryRow, MaintenanceLogEntry,
-  MaintenanceTask, MaintenanceTemplate, MonitorView, NotificationLog, Overview, Run, RunDetail, RunTemplate, Server, ServerProfile, UsageSummary, User
+  MaintenanceTask, MaintenanceTemplate, FleetItem, FleetAlert, FleetCheck, CorrelationReport, ChatDetail, ChatHistoryItem, MonitorView, NotificationLog, Overview, Run, RunDetail, RunTemplate, Server, ServerProfile, UsageSummary, User
 } from './types';
 
 const s = (n: number) => n * 1000;
@@ -13,6 +13,10 @@ const s = (n: number) => n * 1000;
 export const q = {
   me: () => queryOptions({ queryKey: ['me'], queryFn: () => get<{ user: User }>('/api/me').then((r) => r.user), retry: false, staleTime: s(60) }),
   overview: () => queryOptions({ queryKey: ['overview'], queryFn: () => get<Overview>('/api/overview'), refetchInterval: s(5) }),
+  fleet: () => queryOptions({ queryKey: ['fleet', 'servers'], queryFn: () => get<{ servers: FleetItem[] }>('/api/fleet'), refetchInterval: 30_000 }),
+  fleetAlerts: (state: 'open' | 'resolved') => queryOptions({ queryKey: ['fleet', 'alerts', state], queryFn: () => get<{ alerts: FleetAlert[] }>(`/api/fleet/alerts?state=${state}`), refetchInterval: state === 'open' ? 30_000 : false }),
+  fleetChecks: () => queryOptions({ queryKey: ['fleet', 'checks'], queryFn: () => get<{ checks: FleetCheck[] }>('/api/fleet/checks'), refetchInterval: 60_000 }),
+  fleetCorrelation: () => queryOptions({ queryKey: ['fleet', 'correlation'], queryFn: () => get<CorrelationReport>('/api/fleet/correlation') }),
   servers: () => queryOptions({ queryKey: ['servers'], queryFn: () => get<Server[]>('/api/servers'), refetchInterval: s(15) }),
 
   monitor: (id: number) => queryOptions({ queryKey: ['servers', id, 'monitor'], queryFn: () => get<MonitorView>(`/api/servers/${id}/monitor`), refetchInterval: s(10) }),
@@ -24,6 +28,9 @@ export const q = {
   incidentsPage: (status: 'open' | 'resolved', offset: number, limit: number, search: string) => queryOptions({ queryKey: ['incidents', 'page', status, offset, limit, search], queryFn: () => get<IncidentPage>(`/api/incidents/page${qs({ status, offset, limit, q: search })}`), refetchInterval: s(6), placeholderData: (prev) => prev }),
   incident: (id: number) => queryOptions({ queryKey: ['incidents', 'detail', id], queryFn: () => get<IncidentDetail>(`/api/incidents/${id}`), refetchInterval: s(1.5) }),
 
+  chatHistory: (serverId: number) => queryOptions({ queryKey: ['chat', 'history', serverId], queryFn: () => get<ChatHistoryItem[]>(`/api/servers/${serverId}/chat/history`) }),
+  chatSession: (sid: string) => queryOptions({ queryKey: ['chat', 'session', sid], queryFn: () => get<ChatDetail>(`/api/chats/${sid}`) }),
+  chat: (serverId: number) => queryOptions({ queryKey: ['chat', serverId], queryFn: () => get<ChatDetail>(`/api/servers/${serverId}/chat`), refetchInterval: (query) => (query.state.data?.session.status === 'running' ? 1200 : 4000) }),
   runs: () => queryOptions({ queryKey: ['runs'], queryFn: () => get<Run[]>('/api/runs'), refetchInterval: s(5) }),
   run: (id: string) => queryOptions({ queryKey: ['runs', id], queryFn: () => get<RunDetail>(`/api/runs/${id}`), refetchInterval: s(1.5) }),
   runTemplates: () => queryOptions({ queryKey: ['run-templates'], queryFn: () => get<RunTemplate[]>('/api/templates'), staleTime: Infinity }),

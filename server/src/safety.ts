@@ -3,7 +3,7 @@
 //   change  : mengubah sesuatu atau tidak dikenal; WAJIB disetujui pengguna di UI
 //   blocked : jelas merusak; tidak pernah dijalankan oleh agen (jalankan manual bila memang perlu)
 // Prinsip: tidak dikenal = change. Tanda berbahaya apa pun pada satu segmen menaikkan seluruh perintah.
-import { awkSafe, curlSafe, dateSafe, dmesgSafe, hostnameSafe, hostnamectlSafe, networkWithExpansion, readsSensitive, sedSafe, sortSafe, sqlHasSideEffect, uniqSafe } from './safety-rules.js';
+import { awkSafe, curlLocal, curlSafe, dateSafe, dmesgSafe, hostnameSafe, hostnamectlSafe, networkWithExpansion, readsSensitive, sedSafe, sortSafe, sqlHasSideEffect, uniqSafe } from './safety-rules.js';
 
 export type CommandClass = 'read' | 'change' | 'blocked';
 export interface Classification { cls: CommandClass; why: string }
@@ -14,23 +14,24 @@ const BLOCKED: Array<[RegExp, string]> = [
   [/\bmkfs(\.\w+)?\b/, 'format filesystem'], [/\bdd\b[^|;]*\bof=\/dev\//, 'dd menulis ke perangkat'], [/>\s*\/dev\/(sd|nvme|vd|xvd|mmcblk)/, 'menimpa perangkat blok'],
   [/(^|[\s;&|])(shutdown|reboot|halt|poweroff|init\s+[06])\b/, 'mematikan atau me-restart mesin'], [/\bsystemctl\s+(reboot|poweroff|halt|kexec)\b/, 'mematikan atau me-restart mesin'],
   [/:\(\)\s*\{\s*:\|:&\s*\};:/, 'fork bomb'], [/\b(curl|wget)\b[^|;]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/, 'mengunduh lalu langsung menjalankan skrip'],
-  [/(?<!getent\s+)(?<!\/etc\/)\bpasswd\b|\b(chpasswd|userdel|deluser|usermod\s+-[a-zA-Z]*L)\b/, 'mengubah akun pengguna'], [/\bchmod\s+(-R\s+)?[0-7]*777\s+\/(\s|$)/, 'chmod 777 pada /'],
+  // `passwd -S [-a] [akun]` hanya melaporkan status sandi (P/L/NP) dan tidak mengubah apa pun; bentuk lain dari passwd tetap diblokir
+  [/(?<!getent\s+)(?<!\/etc\/)\bpasswd\b(?!\s+(?:-S|--status)\b(?:\s+(?:-a|--all|"?\$?\{?[A-Za-z_][\w.-]*\}?"?))*\s*(?:[;|&)\n]|$))|\b(chpasswd|userdel|deluser|usermod\s+-[a-zA-Z]*L)\b/, 'mengubah akun pengguna'], [/\bchmod\s+(-R\s+)?[0-7]*777\s+\/(\s|$)/, 'chmod 777 pada /'],
   [/\bzpool\s+(destroy|labelclear|export)\b/, 'merusak pool ZFS'], [/\bzfs\s+destroy\b/, 'menghapus dataset ZFS'], [/\bpvesm\s+remove\b|\bqm\s+destroy\b|\bpct\s+destroy\b/, 'menghapus VM/LXC'],
   [/\bDROP\s+(DATABASE|SCHEMA)\b/i, 'DROP DATABASE'], [/\b(iptables|nft|ufw)\b[^;|&]*(-F|flush|disable)\b/, 'menghapus aturan firewall'], [/\bcrontab\s+-r\b/, 'menghapus seluruh crontab'],
-  [/\bauthorized_keys\b[^;|&]*>/, 'menimpa authorized_keys'], [/>\s*\/etc\/(passwd|shadow|sudoers)/, 'menimpa berkas akun']
+  [/\bauthorized_keys\b[^;|&]*?(?<![0-9&])>(?!&)/, 'menimpa authorized_keys'], [/>\s*\/etc\/(passwd|shadow|sudoers)/, 'menimpa berkas akun']   // "2>&1" dan "2>/dev/null" bukan pengalihan ke berkas
 ];
 
 // perintah yang hanya membaca. Sub-perintah diperiksa di READ_SUB.
 const READ_CMDS = new Set(['cat', 'ls', 'df', 'free', 'uptime', 'uname', 'ps', 'vmstat', 'iostat', 'mpstat', 'sar', 'pidstat', 'ss', 'netstat', 'nproc', 'lscpu', 'lsblk', 'lsof', 'mount', 'findmnt', 'dmesg', 'grep', 'egrep', 'fgrep',
   'head', 'tail', 'wc', 'stat', 'du', 'whoami', 'id', 'date', 'hostname', 'hostnamectl', 'pwd', 'echo', 'printf', 'true', 'test', '[', 'sort', 'uniq', 'cut', 'awk', 'sed', 'tr', 'column', 'basename', 'dirname', 'readlink', 'realpath', 'file', 'which', 'type',
   'command', 'env', 'printenv', 'getent', 'lsmod', 'lspci', 'lsusb', 'blkid', 'smartctl', 'sensors', 'w', 'who', 'last', 'ulimit', 'top', 'htop', 'nl', 'tac', 'less', 'more', 'md5sum', 'sha256sum', 'ping', 'dig', 'nslookup', 'host', 'traceroute', 'mtr', 'tracepath',
-  'journalctl', 'systemctl', 'zpool', 'zfs', 'sysctl', 'ip', 'mysql', 'mariadb', 'mysqladmin', 'redis-cli', 'nginx', 'php-fpm', 'php-fpm8.1', 'php-fpm8.2', 'php-fpm8.3', 'php', 'apachectl', 'docker', 'pct', 'qm', 'pvesh', 'pveversion', 'pvesm', 'psql', 'find', 'curl', 'timeout', 'time', 'nice', 'ionice', 'xargs', 'tee', 'sudo',
-  'apt-mark', 'apt-cache', 'dpkg-query', 'needrestart', 'apt-get', 'redis-check-aof', 'redis-check-rdb'])   // sub-perintah yang mengubah dibatasi di READ_SUB;
+  'journalctl', 'systemctl', 'zpool', 'zfs', 'sysctl', 'ip', 'mysql', 'mariadb', 'mysqladmin', 'mysqlbinlog', 'redis-cli', 'nginx', 'php-fpm', 'php-fpm8.1', 'php-fpm8.2', 'php-fpm8.3', 'php', 'apachectl', 'docker', 'pct', 'qm', 'pvesh', 'pveversion', 'pvesm', 'psql', 'find', 'curl', 'timeout', 'time', 'nice', 'ionice', 'xargs', 'tee', 'sudo',
+  'apt-mark', 'apt-cache', 'dpkg-query', 'needrestart', 'apt-get', 'redis-check-aof', 'redis-check-rdb', 'passwd'])   // sub-perintah yang mengubah dibatasi di READ_SUB;
 
 type SubCheck = (a: string[]) => boolean;
 const has = (a: string[], f: (x: string) => boolean): boolean => a.some(f);
 const READ_SUB: Record<string, SubCheck> = {
-  systemctl: (a) => /^(status|is-active|is-enabled|is-failed|show|cat|list-units|list-unit-files|list-timers|list-sockets|list-dependencies)$/.test(a[0] === '--no-pager' ? a[1] || '' : a[0] || ''),
+  systemctl: (a) => (a.includes('--failed') && a.every((x) => /^--(failed|no-pager|no-legend|plain|all|full)$/.test(x))) || /^(status|is-active|is-enabled|is-failed|show|cat|list-units|list-unit-files|list-timers|list-sockets|list-dependencies)$/.test(a[0] === '--no-pager' ? a[1] || '' : a[0] || ''),
   journalctl: (a) => !has(a, (x) => /^--(vacuum|rotate|flush|sync|relinquish|setup-keys)/.test(x)),
   zpool: (a) => /^(status|list|iostat|get|history|events)$/.test(a[0] || ''),
   zfs: (a) => /^(list|get|history|diff|holds)$/.test(a[0] || ''),
@@ -41,6 +42,7 @@ const READ_SUB: Record<string, SubCheck> = {
   qm: (a) => /^(list|config|status|listsnapshot)$/.test(a[0] || ''),
   pvesm: (a) => /^(status|list|path)$/.test(a[0] || ''),
   pvesh: (a) => a[0] === 'get',
+  mysqlbinlog: (a) => !has(a, (x) => /^(-r|--result-file|--raw|--rewrite-db|--flashback|--stop-never)/.test(x)),   // membaca binlog saja; tidak menulis berkas dan tidak menyalin mentah
   nginx: (a) => a.length === 0 || a.every((x) => /^-(t|T|v|V)$/.test(x)),
   apachectl: (a) => /^(-t|-S|-M|configtest|status)$/.test(a[0] || ''),
   php: (a) => a.every((x) => /^-(v|m|i|-ini|--version)$/.test(x)),
@@ -52,8 +54,8 @@ const READ_SUB: Record<string, SubCheck> = {
   sort: sortSafe, uniq: uniqSafe, date: dateSafe, hostname: hostnameSafe, hostnamectl: hostnamectlSafe, dmesg: dmesgSafe,   // mode menulis berkas atau mengubah sistem dikeluarkan dari "baca"
   tee: (a) => a.length > 0 && a.every((x) => x === '/dev/null'),
   xargs: () => false, timeout: () => true, time: () => true, nice: () => true, ionice: () => true, command: (a) => /^-[vV]$/.test(a[0] || ''),
-  curl: (a) => { const t = a.join(' '); return curlSafe(a) && /(^|\s)(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])([:/\s]|$)/.test(t); },   // opsi harus dikenal aman (tanpa tulis berkas atau kirim data) dan target lokal
-  ping: (a) => has(a, (x) => x === '-c'),
+  curl: (a) => curlSafe(a) && curlLocal(a),   // opsi harus dikenal aman (tanpa tulis berkas atau kirim data) dan target lokal
+  ping: (a) => has(a, (x) => /^-c\d*$/.test(x)) && !has(a, (x) => /^-\w*f/.test(x)),   // wajib dibatasi jumlahnya (-c N atau -cN) dan tanpa flood (-f)
   top: (a) => a.includes('-b') || has(a, (x) => /^-[a-zA-Z]*b/.test(x)), htop: () => false, less: () => false, more: () => false,
   env: (a) => a.length === 0, printenv: () => true,
   // paket: hanya yang membaca. apt-get baru "baca" bila hanya simulasi; needrestart hanya mode daftar (tidak merestart).
@@ -64,7 +66,8 @@ const READ_SUB: Record<string, SubCheck> = {
   'apt-get': (a) => has(a, (x) => x === '-s' || x === '--simulate' || x === '--dry-run' || x === '--just-print'),
   // pemeriksa berkas Redis: hanya membaca, kecuali --fix / --truncate-to-timestamp yang memotong berkas AOF (data setelah titik rusak hilang)
   'redis-check-aof': (a) => !has(a, (x) => /^--(fix|truncate-to-timestamp)/.test(x)),
-  'redis-check-rdb': () => true
+  'redis-check-rdb': () => true,
+  passwd: (a) => (a.includes('-S') || a.includes('--status')) && a.every((x) => /^(-S|--status|-a|--all)$/.test(x) || /^\$?\{?[A-Za-z_][\w.-]*\}?$/.test(x))   // hanya laporan status; opsi lain (-d, -l, -e, ...) mengubah akun
 };
 // pola `a[0]` yang bisa undefined di bawah noUncheckedIndexedAccess dipertahankan lewat `|| ''`
 

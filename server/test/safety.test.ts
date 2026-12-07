@@ -56,6 +56,18 @@ describe('kebijakan perintah agen', () => {
   it('tanda berbahaya di salah satu segmen menaikkan seluruh perintah', () => { expect(classify('uptime; df -h; systemctl restart x').cls).toBe('change'); });
 });
 
+describe('passwd: hanya status (-S) yang dianggap baca', () => {
+  const cmdUser = `echo '=== status password akun ber-shell ==='; for u in $(getent passwd | awk -F: '$7 ~ /(bash|sh)$/{print $1}'); do printf '%-16s ' "$u"; passwd -S "$u"; done; echo '=== fail2ban ada? ==='; systemctl is-active fail2ban 2>&1`;
+  it('perintah pengguna (loop passwd -S) tidak lagi diblokir', () => { expect(classify(cmdUser).cls).not.toBe('blocked'); });
+  it('passwd -S dan variannya yang hanya melapor adalah baca', () => {
+    for (const c of ['passwd -S root', 'passwd --status root', 'passwd -S -a', 'sudo -n passwd -S ubuntu', 'passwd -S root | cut -d" " -f2']) expect(classify(c).cls, c).toBe('read');
+  });
+  it('passwd yang mengubah akun tetap diblokir, juga bila diselipkan setelah passwd -S', () => {
+    for (const c of ['passwd root', 'passwd', 'passwd -d root', 'passwd -l root', 'passwd -S -d root', 'passwd -S root; passwd root', 'passwd -S root && passwd -e root', 'sudo -n passwd root', 'chpasswd', 'echo x > /etc/passwd'])
+      expect(classify(c).cls, c).toBe('blocked');
+  });
+});
+
 describe('aturan per perintah (safety-rules)', () => {
   it('sed: hanya skrip dari perintah yang dikenal; bentuk tak dikenal dianggap berbahaya', () => {
     for (const s of ['p', '1,20p', '$p', '/ERR/p', '/a/,/b/p', '/a/!d', 's/a/b/', 's/a/b/g', 's#/usr#/opt#gI', 's/^ *//', 's/a;b/c/', '1d;$d', 'y/abc/xyz/', '2q', '/x/{p;q}', '=', 'n;d', '# komentar\np']) expect(sedScriptSafe(s), s).toBe(true);

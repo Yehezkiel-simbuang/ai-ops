@@ -4,7 +4,7 @@ const MASK = '***';
 const KEY_WORDS = String.raw`(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|credential|auth(?:orization)?|dsn|salt)`;
 
 const PEM = /-----BEGIN ([A-Z ]*PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----[\s\S]*?(?:-----END \1-----|$)/g;
-const URL_CRED = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s@/]+@/gi;
+const URL_CRED = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s@?#]+@/gi;   // password boleh memuat "/" (mis. dari base64); berhenti di spasi, "@", "?", dan "#"
 const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/g;
 // nama=nilai, nama: nilai, "nama": "nilai" (nama boleh berawalan/berakhiran, mis. DB_PASSWORD, mysql_root_password, aws_secret_access_key)
 const KEY_VALUE = new RegExp(String.raw`(["']?[\w.-]*${KEY_WORDS}[\w.-]*["']?\s*[:=]\s*)(?:"[^"\n]*"|'[^'\n]*'|[^\s"',;&]+)`, 'gi');

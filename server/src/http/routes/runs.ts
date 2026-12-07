@@ -35,7 +35,8 @@ async function runDetail(id: string) {
     const a = Agent.parseReply(m.content) ?? {};
     return { ts: m.ts, thought: a.thought ?? '', command: a.command ?? '', done: !!a.done, summary: a.summary ?? '' };
   });
-  return { run, commands, thoughts };
+  const notes = (await db().query("SELECT ts, content FROM messages WHERE run_id=$1 AND role='user' AND content LIKE $2 ORDER BY id", [id, Agent.NOTE_PREFIX + '%'])).map((m) => ({ ts: m.ts, text: String(m.content).slice(Agent.NOTE_PREFIX.length) }));
+  return { run, commands, thoughts, notes };
 }
 
 export function runRoutes(): Router {
@@ -55,6 +56,7 @@ export function runRoutes(): Router {
     await audit('pengguna', 'run.anggaran', `${id} +${b.addTurns} giliran +${b.addTokens} token`);
     return Store.topUpRun(id, b.addTurns, b.addTokens);
   }));
+  r.post('/runs/:id/note', handle((req) => Agent.note(strParam(req), parse(z.object({ text: z.string().min(1).max(1000) }), req.body).text)));
   r.post('/runs/:id/start', handle((req) => Agent.start(strParam(req))));
   r.post('/runs/:id/stop', handle(async (req) => { await Agent.stop(strParam(req)); return { ok: true }; }));
   r.post('/commands/:id/approve', handle((req) => Agent.decide(idParam(req), true)));

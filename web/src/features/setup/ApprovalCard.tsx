@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAction } from '@/api/queries';
 import { Badge } from '@/components/ui/Badge';
+import { CommandExplain } from '@/components/CommandExplain';
 import { Button } from '@/components/ui/Button';
 import { IconBan, IconCheck, IconLock } from '@/components/icons';
 import { post } from '@/lib/api';
 
-interface Props { command: { id: number; command: string; purpose: string; reason: string }; runId?: string; runName?: string | null }
+interface Props { command: { id: number; command: string; purpose: string; reason: string; explain?: string }; runId?: string; runName?: string | null }
 
 export function ApprovalCard({ command, runId, runName }: Props) {
   const [reason, setReason] = useState('');
@@ -23,6 +24,7 @@ export function ApprovalCard({ command, runId, runName }: Props) {
       <div className="bd">
         {command.purpose && <div className="thought">{command.purpose}</div>}
         <pre className="cmd">{command.command}</pre>
+        <CommandExplain explain={command.explain} open />
         {command.reason && <div className="lbl">Kebijakan: {command.reason}</div>}
         <div className="row">
           <Button primary icon={IconCheck} onClick={() => approve.mutateAsync()}>Setujui dan jalankan</Button>

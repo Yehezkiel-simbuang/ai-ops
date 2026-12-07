@@ -1,15 +1,17 @@
-// Model per peran: tiap peran (Setup, Monitoring) bisa memakai penyedia dan model berbeda.
+// Model per peran: tiap peran (Setup, Monitoring, Chat, Audit) bisa memakai penyedia dan model berbeda.
 import { useState } from 'react';
 import { useAction } from '@/api/queries';
 import type { AppConfig, RoleTest } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
-import { IconBolt, IconCheck, IconEye, IconWrench, type IconType } from '@/components/icons';
+import { IconBolt, IconCheck, IconEye, IconShield, IconSpark, IconWrench, type IconType } from '@/components/icons';
 import { post } from '@/lib/api';
 
 const ROLES: Array<{ id: string; label: string; icon: IconType; hint: string }> = [
   { id: 'setup', label: 'Setup server', icon: IconWrench, hint: 'Diagnosis, perencanaan, dan penerapan perubahan.' },
-  { id: 'monitor', label: 'Monitoring', icon: IconEye, hint: 'Analisis metrik dan ringkasan kondisi.' }
+  { id: 'monitor', label: 'Monitoring', icon: IconEye, hint: 'Analisis metrik dan ringkasan kondisi.' },
+  { id: 'chat', label: 'Chat server', icon: IconSpark, hint: 'Diskusi dan penyelidikan per server lewat halaman Chat.' },
+  { id: 'audit', label: 'Audit chat', icon: IconShield, hint: 'Penjaga yang menilai tiap perintah chat dan bisa menghentikan sesi. Pakai model yang berbeda dan cermat.' }
 ];
 
 function RoleCard({ role, config }: { role: (typeof ROLES)[number]; config: AppConfig }) {

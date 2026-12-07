@@ -4,6 +4,7 @@ import { z } from 'zod';
 import * as Checks from '../../checks.js';
 import * as Scan from '../../checks-scan.js';
 import * as Custom from '../../custom-packs.js';
+import * as Fleet from '../../fleet.js';
 import * as Monitor from '../../monitor.js';
 import * as Servers from '../../servers.js';
 import * as Standards from '../../standards.js';
@@ -43,6 +44,13 @@ export function monitoringRoutes(): Router {
   r.get('/servers/:id/checks', handle((req) => Monitor.listChecks(idParam(req))));
   r.post('/servers/:id/checks', handle(async (req) => ({ added: await Monitor.addChecks(idParam(req), [parse(checkBody, req.body) as Checks.CheckDef]) })));
   r.post('/servers/:id/packs', handle(async (req) => { const b = parse(packBody, req.body); return { added: await Monitor.applyPack(idParam(req), b.pack, b.opts ?? {}) }; }));
+  r.get('/fleet', handle(() => Fleet.fleet()));   // semua server dalam satu panggilan: status, metrik terakhir, peringatan terparah
+  r.get('/fleet/alerts', handle((req) => Fleet.fleetAlerts(req.query.state === 'resolved' ? 'resolved' : 'open', Number(req.query.limit) || undefined)));
+  r.post('/fleet/ack', handle((req) => Fleet.ackMany((req.body ?? {}).ids)));
+  r.get('/fleet/checks', handle(() => Fleet.fleetChecks()));
+  r.post('/fleet/check', handle(() => Fleet.checkAll()));
+  r.get('/fleet/correlation', handle(async () => (await Fleet.latestCorrelation()) ?? { ts: null, report: null }));
+  r.post('/fleet/correlate', handle(() => Fleet.correlate()));
   r.get('/servers/:id/monitor', handle((req) => monitorView(idParam(req), req.query.minutes)));
   r.put('/checks/:id', handle((req) => Monitor.updateCheck(idParam(req), (req.body ?? {}) as Record<string, unknown>)));
   r.delete('/checks/:id', handle(async (req) => { await Monitor.deleteCheck(idParam(req)); return { ok: true }; }));

@@ -5,8 +5,8 @@ import { needsRotation, open, seal } from './crypto.js';
 
 /** Semua kolom tersegel: [tabel, kolom kunci utama, kolom rahasia]. */
 export const SEALED_COLUMNS: Array<[string, string, string]> = [
-  ['servers', 'id', 'ssh_key_enc'], ['providers', 'id', 'api_key_enc'], ['credentials', 'id', 'secret_enc'], ['credential_versions', 'id', 'secret_enc'],
-  ['channels', 'id', 'config_enc'], ['load_tests', 'id', 'headers_enc'], ['web_checks', 'id', 'provider_enc'], ['playground_deploys', 'id', 'compose_enc'], ['agents', 'server_id', 'secret_enc']
+  ['servers', 'id', 'ssh_key_enc'], ['servers', 'id', 'ssh_password_enc'], ['providers', 'id', 'api_key_enc'], ['credentials', 'id', 'secret_enc'], ['credential_versions', 'id', 'secret_enc'],
+  ['channels', 'id', 'config_enc'], ['load_tests', 'id', 'headers_enc'], ['web_checks', 'id', 'provider_enc'], ['playground_deploys', 'id', 'compose_enc'], ['agents', 'server_id', 'secret_enc'], ['repo_tokens', 'id', 'token_enc']
 ];
 
 export interface RotateReport { rotated: number; skipped: number; unreadable: Array<{ table: string; id: string | number }> }

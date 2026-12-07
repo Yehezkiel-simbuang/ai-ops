@@ -1,8 +1,9 @@
-// Menjalankan perintah di server lewat OpenSSH (tanpa library, tanpa password). Kunci privat dari database dituliskan ke berkas sementara 0600
+// Menjalankan perintah di server lewat OpenSSH (kunci), atau lewat library ssh2 bila server hanya punya password. Kunci privat dari database dituliskan ke berkas sementara 0600
 // hanya selama perintah berjalan. known_hosts disimpan permanen di DATA_DIR/ssh (host key baru diterima sekali, lalu harus cocok).
 import { spawn } from 'node:child_process';
+import { Client } from 'ssh2';
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { ctx } from './context.js';
@@ -37,7 +38,7 @@ export async function fingerprintOfPrivate(pem: string): Promise<string> {
 
 export const MAX_OUT = 12_000;
 export function clip(s: unknown): string { const t = String(s ?? ''); return t.length <= MAX_OUT ? t : `${t.slice(0, MAX_OUT / 2)}\n... [dipotong ${t.length - MAX_OUT} karakter] ...\n${t.slice(-MAX_OUT / 2)}`; }
-export interface SshTarget { host: string; port: number; username: string; key_path?: string; ssh_key_enc?: string; use_sudo?: boolean }
+export interface SshTarget { host: string; port: number; username: string; key_path?: string; ssh_key_enc?: string; ssh_password_enc?: string; use_sudo?: boolean }
 export interface ExecResult { exitCode: number; stdout: string; stderr: string; ms: number; timedOut: boolean }
 export type ExecFn = (server: SshTarget, command: string, opt?: { timeoutMs?: number }) => Promise<ExecResult>;
 
@@ -56,11 +57,47 @@ function validate(s: SshTarget): void {
   const kp = s.key_path ? expandHome(s.key_path) : ''; if (kp && !existsSync(kp)) throw new Error(`Berkas kunci SSH tidak ditemukan: ${kp}`);
 }
 
+// Host key untuk login password: diterima sekali (TOFU) lalu harus cocok, disimpan di DATA_DIR/ssh/known_hosts_password.json.
+// Berkas ini terpisah dari known_hosts OpenSSH karena ssh2 memberi sidik jari, bukan baris known_hosts.
+function hostKeyOk(host: string, port: number, hash: string): boolean {
+  const dir = resolve(ctx().cfg.DATA_DIR, 'ssh'), file = join(dir, 'known_hosts_password.json'), id = `${host}:${port}`;
+  let known: Record<string, string> = {}; try { known = JSON.parse(readFileSync(file, 'utf8')); } catch { /* belum ada */ }
+  if (known[id]) return known[id] === hash;
+  known[id] = hash; writeFileSync(file, JSON.stringify(known, null, 1), { mode: 0o600 }); return true;
+}
+
+function execPassword(server: SshTarget, command: string, opt: { timeoutMs?: number }, t0: number): Promise<ExecResult> {
+  const password = open(server.ssh_password_enc ?? ''), port = server.port || 22, dir = resolve(ctx().cfg.DATA_DIR, 'ssh');
+  return mkdir(dir, { recursive: true, mode: 0o700 }).then(() => new Promise<ExecResult>((resolveP) => {
+    if (!password) return resolveP({ exitCode: 255, stdout: '', stderr: 'Password tersimpan tidak bisa dibuka (kunci master berubah?). Isi ulang password server.', ms: Date.now() - t0, timedOut: false });
+    let out = '', err = '', done = false, timedOut = false, code: number | null = null; const conn = new Client();
+    const fin = () => { if (done) return; done = true; clearTimeout(timer); try { conn.end(); } catch { /* sudah tertutup */ } resolveP({ exitCode: timedOut ? 124 : (code ?? 255), stdout: clip(out), stderr: clip(err + (timedOut ? '\n[waktu habis]' : '')), ms: Date.now() - t0, timedOut }); };
+    const timer = setTimeout(() => { timedOut = true; fin(); }, opt.timeoutMs ?? 30_000);
+    conn.on('ready', () => {
+      conn.exec(command, (e, stream) => {
+        if (e) { err += e.message; return fin(); }
+        stream.on('data', (d: Buffer) => { if (out.length < MAX_OUT * 4) out += d; });
+        stream.stderr.on('data', (d: Buffer) => { if (err.length < MAX_OUT * 4) err += d; });
+        stream.on('close', (c: number | null) => { code = c; fin(); });
+      });
+    });
+    conn.on('error', (e) => { err += e.message; fin(); });
+    conn.on('close', fin);
+    try {
+      conn.connect({ host: server.host, port, username: server.username, password, readyTimeout: 10_000, keepaliveInterval: 10_000, tryKeyboard: false, hostHash: 'sha256',
+        hostVerifier: (hash: string) => { if (hostKeyOk(server.host, port, hash)) return true; err += `Host key ${server.host}:${port} berubah dari yang pernah diterima (sidik jari sekarang ${hash}). Koneksi ditolak.`; return false; } });
+    } catch (e) { err += (e as Error).message; fin(); }
+  }));
+}
+
 export const exec: ExecFn = async (server, command, opt = {}) => {
   const release = await slot(), t0 = Date.now(); let tmp: string | null = null;
   try {
     validate(server);
-    if (!server.ssh_key_enc && !server.key_path) throw new Error('Kunci SSH belum diisi untuk server ini. Hanya login dengan kunci yang didukung; ubah server dan isi kunci privatnya.');
+    if (!server.ssh_key_enc && !server.key_path) {
+      if (server.ssh_password_enc) return await execPassword(server, command, opt, t0);   // kunci didahulukan; password hanya bila tidak ada kunci
+      throw new Error('Kredensial belum diisi untuk server ini. Ubah server dan isi kunci privat atau password.');
+    }
     const { cfg } = ctx(), dir = resolve(cfg.DATA_DIR, 'ssh'); await mkdir(dir, { recursive: true, mode: 0o700 });
     const args = ['-o', 'BatchMode=yes', '-o', 'PreferredAuthentications=publickey', '-o', 'PasswordAuthentication=no', '-o', 'KbdInteractiveAuthentication=no', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=accept-new', '-o', `UserKnownHostsFile=${join(dir, 'known_hosts')}`, '-o', 'ServerAliveInterval=10', '-o', 'ServerAliveCountMax=3', '-p', String(server.port || 22)];
     // Kunci tersimpan didahulukan; bila tidak ada, isi berkas di key_path disalin ke berkas sementara 0600 (ssh menolak kunci yang izinnya terbuka, mis. berkas rahasia Docker 0777)

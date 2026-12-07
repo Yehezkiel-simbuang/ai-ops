@@ -255,8 +255,8 @@ export async function incidentDetail(id: number) {
 }
 
 // ---------- jalur eksekusi
-export function execPath(server: Pick<Servers.ServerRow, 'exec_via' | 'ssh_key_enc' | 'key_path'>, agent: { exec_enabled: boolean; online: boolean } | null): 'ssh' | 'agent' | 'none' {
-  const hasKey = !!(server.ssh_key_enc || server.key_path), agentOk = !!agent && agent.exec_enabled && agent.online;
+export function execPath(server: Pick<Servers.ServerRow, 'exec_via' | 'ssh_key_enc' | 'key_path'> & { ssh_password_enc?: string }, agent: { exec_enabled: boolean; online: boolean } | null): 'ssh' | 'agent' | 'none' {
+  const hasKey = !!(server.ssh_key_enc || server.key_path || server.ssh_password_enc), agentOk = !!agent && agent.exec_enabled && agent.online;
   if (server.exec_via === 'ssh') return hasKey ? 'ssh' : 'none';
   if (server.exec_via === 'agent') return agentOk ? 'agent' : 'none';
   return hasKey ? 'ssh' : agentOk ? 'agent' : 'none';

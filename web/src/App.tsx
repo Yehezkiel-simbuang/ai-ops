@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from '@/components/Toaster';
 import { DialogProvider } from '@/components/dialogs/DialogProvider';
 import { AgentPage } from '@/features/agent/AgentPage';
+import { ChatPage } from '@/features/chat/ChatPage';
 import { CvePage } from '@/features/cve/CvePage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
@@ -10,6 +11,7 @@ import { MaintenancePage } from '@/features/inventory/MaintenancePage';
 import { IncidentsPage } from '@/features/incidents/IncidentsPage';
 import { InventoryPage } from '@/features/inventory/InventoryPage';
 import { LabPage } from '@/features/lab/LabPage';
+import { LearnPage } from '@/features/learn/LearnPage';
 import { LoadTestDetailPage } from '@/features/loadtest/LoadTestDetailPage';
 import { GuidePage } from '@/features/guide/GuidePage';
 import { ComparePage } from '@/features/loadtest/ComparePage';
@@ -21,6 +23,7 @@ import { PlaygroundEditorPage } from '@/features/playground/PlaygroundEditorPage
 import { WebChecksPage } from '@/features/webchecks/WebChecksPage';
 import { LoadTestsPage } from '@/features/loadtest/LoadTestsPage';
 import { ServerDocPage } from '@/features/inventory/ServerDocPage';
+import { FleetPage } from '@/features/monitor/FleetPage';
 import { MonitorPage } from '@/features/monitor/MonitorPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
 import { ServersPage } from '@/features/servers/ServersPage';
@@ -47,6 +50,7 @@ export function App() {
           <Route path="inventaris/:id" element={<ServerDocPage />} />
           <Route path="arsitektur" element={<LabPage />} />
           <Route path="panduan" element={<GuidePage />} />
+          <Route path="belajar" element={<LearnPage />} />
 <Route path="standar" element={<StandardsPage />} />
 <Route path="playground" element={<PlaygroundPage />} />
 <Route path="patch/:id" element={<PatchPlanPage />} />
@@ -58,9 +62,11 @@ export function App() {
 <Route path="uji-beban/:id" element={<LoadTestDetailPage />} />
           <Route path="server" element={<ServersPage />} />
           <Route path="agen/:id" element={<AgentPage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="chat/:id" element={<ChatPage />} />
           <Route path="setup" element={<SetupPage />} />
           <Route path="setup/:id" element={<RunPage />} />
-          <Route path="monitor" element={<MonitorPage />} />
+          <Route path="monitor" element={<FleetPage />} />
           <Route path="monitor/:id" element={<MonitorPage />} />
           <Route path="token" element={<TokensPage />} />
           <Route path="pengaturan" element={<SettingsPage />} />

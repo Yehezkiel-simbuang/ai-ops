@@ -7,17 +7,17 @@ export type Level = 'info' | 'minor' | 'major' | 'critical';
 export type ServerStatus = 'ok' | 'peringatan' | 'tidak terjangkau' | 'belum';
 export type ExecVia = 'auto' | 'ssh' | 'agent';
 export interface Server {
-  id: number; name: string; host: string; port: number; username: string; key_path: string; has_ssh_key: boolean; ssh_pub: string; playground: boolean; use_sudo: boolean; services: string; notes: string;
+  id: number; name: string; host: string; port: number; username: string; key_path: string; has_ssh_key: boolean; has_ssh_password: boolean; ssh_pub: string; playground: boolean; use_sudo: boolean; services: string; notes: string;
   exec_via: ExecVia; os_info: string; last_seen: number | null; last_status: ServerStatus; open_alerts: number;
 }
 export interface ServerInput {
-  name: string; host: string; port: number; username: string; key_path: string; ssh_key?: string; use_sudo: boolean; services: string; notes: string;
+  name: string; host: string; port: number; username: string; key_path: string; ssh_key?: string; ssh_password?: string; clear_ssh_password?: boolean; use_sudo: boolean; services: string; notes: string;
   exec_via: ExecVia;
 }
 export interface ConnectionTest { ok: boolean; info?: string; error?: string; hint?: string; ms?: number }
 
 // ---------- ringkasan
-export interface PendingCommand { id: number; run_id: string; run_name: string | null; command: string; purpose: string; reason: string }
+export interface PendingCommand { id: number; run_id: string; run_name: string | null; command: string; purpose: string; explain?: string; reason: string }
 export interface UsageTotal { input: number; output: number; calls: number; cost: number; costKnown: boolean }
 export interface Overview {
   servers: Array<Pick<Server, 'id' | 'name' | 'host' | 'last_seen' | 'open_alerts'> & { status: ServerStatus }>;
@@ -27,6 +27,20 @@ export interface Overview {
 }
 
 // ---------- monitoring
+export type FleetMetric = 'load5' | 'mem_avail_pct' | 'disk_root_pct' | 'io_psi10';
+export interface LevelCounts { critical: number; major: number; minor: number; info: number; unacked: number }
+export interface FleetItem {
+  id: number; name: string; host: string; status: ServerStatus; open_alerts: number; last_seen: number | null; environment: string; tags: string[]; location: string; purpose: string; os_info: string;
+  metrics: Partial<Record<FleetMetric, { value: number; ts: number }>>;
+  counts: LevelCounts;
+  top: { id: number; title: string; detail: string; level: Level; ts: number } | null;
+  checks: { total: number; ok: number };
+  agent: { online: boolean; last_seen: number | null; version: string } | null;
+}
+export interface FleetAlert { id: number; server_id: number; server_name: string; host: string; level: Level; key: string; title: string; detail: string; ts: number; acked: boolean; resolved: boolean; source: string }
+export interface FleetCheck { id: number; server_id: number; server_name: string; name: string; type: string; pack: string; status: string; detail: string; last_run: number | null }
+export interface Correlation { summary: string; chains: Array<{ source: string; cause: string; affected: Array<{ server: string; effect: string }> }>; steps: string[] }
+export interface CorrelationReport { ts: number | null; report: Correlation | null }
 export interface Alert { id: number; title: string; detail: string; level: Level; ts: number; resolved: boolean; acked: boolean; server_name?: string }
 export type CheckStatus = 'ok' | 'minor' | 'warn' | 'crit' | 'unknown';   // warn = Major, crit = Critical
 export interface Check {
@@ -95,13 +109,24 @@ export interface Run {
   updated: number; tokens: number; token_budget: number; turns: number; max_turns: number;
 }
 export interface RunCommand {
-  id: number; ts: number; command: string; purpose: string; reason: string; class: StepClass; status: string; exit_code: number | null;
+  id: number; ts: number; command: string; purpose: string; explain?: string; reason: string; class: StepClass; status: string; exit_code: number | null;
   stdout: string; stderr: string; decided_by: string | null;
 }
 export interface RunThought { ts: number; thought: string; command: string; done: boolean; summary: string }
-export interface RunDetail { run: Run; commands: RunCommand[]; thoughts: RunThought[] }
+export interface RunDetail { run: Run; commands: RunCommand[]; thoughts: RunThought[]; notes?: Array<{ ts: number; text: string }> }
 export interface RunTemplate { id: string; name: string; category?: string; goal: string; steps: string[]; ask?: string[]; maxTurns?: number; tokenBudget?: number }
 export interface NewRun { serverId: number; name: string; goal: string; template: string | null; dir: string; maxTurns: number; tokenBudget: number }
+
+// ---------- setup dari link GitHub
+export type RepoMethod = 'native' | 'compose' | 'docker';
+export interface RepoNeed { id: string; title: string; detail: string; optional: boolean }
+export type RepoAnalysis =
+  | { state: 'needs_token'; message: string; repo: { owner: string; name: string } }
+  | {
+    state: 'ready'; repo: { owner: string; name: string; full: string; isPrivate: boolean; branch: string };
+    detection: { stack: string; label: string; methods: RepoMethod[]; method: RepoMethod; facts: string[]; port: number | null };
+    plans: Record<string, RepoNeed[]>; defaults: { dir: string; port: number | null }; tokenSaved: boolean;
+  };
 
 // ---------- model, token, pengaturan
 export interface Provider { id?: string; label: string; type: string; baseUrl: string; hasKey: boolean; keyHint: string; keyless: boolean }
@@ -171,3 +196,14 @@ export interface MaintenanceTask {
 export interface MaintenanceTemplate { id: string; title: string; every_days: number }
 export interface MaintenanceLogEntry { id: number; title: string; done_at: number; done_by: string | null; notes: string }
 export interface NewTask { title: string; description: string; every_days: number | null; due_at?: number; priority: string }
+
+// ---------- chat per server dengan penjaga audit
+export type ChatStatus = 'idle' | 'running' | 'waiting_approval' | 'halted' | 'closed';
+export interface ChatSession { id: string; server_id: number; status: ChatStatus; halt_reason: string; halted_at: number | null; denies: number; tokens: number; token_budget: number; created: number; updated: number }
+export interface ChatMessage { id: number; ts: number; role: 'user' | 'assistant'; text: string }
+export interface ChatCommand {
+  id: number; ts: number; command: string; purpose: string; explain?: string; class: StepClass; status: string; audit_verdict: '' | 'allow' | 'deny' | 'halt' | 'warn'; audit_reason: string;
+  exit_code: number | null; stdout: string; stderr: string;
+}
+export interface ChatHistoryItem { id: string; status: ChatStatus; halt_reason: string; tokens: number; created: number; updated: number; messages: number; commands: number; preview: string }
+export interface ChatDetail { session: ChatSession; messages: ChatMessage[]; commands: ChatCommand[]; roles: { chat: boolean; audit: boolean }; resumable?: boolean }

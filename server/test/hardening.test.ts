@@ -38,6 +38,8 @@ describe('penyamaran keluaran', () => {
     ['{"api_key": "abc123xyz"}', '{"api_key": ***}'],
     ['AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG', 'AWS_SECRET_ACCESS_KEY=***'],
     ['postgres://app:kata-rahasia@db:5432/x', 'postgres://app:***@db:5432/x'],
+    ['DATABASE_URL="mysql://medvance_user:UFc264%2BEg4tCfwqZBvYtzyLT3rYW/EjY@localhost:3306/medvance_db"', 'DATABASE_URL="mysql://medvance_user:***@localhost:3306/medvance_db"'],   // password berisi "/"
+    ['http://host:8080/path?x=1 dan a@b.com', 'http://host:8080/path?x=1 dan a@b.com'],
     ['Authorization: Bearer abcdef1234567890', 'Authorization: *** ***'],
     ['mysql -u root -pRahasia123 -e "show databases"', 'mysql -u root -p*** -e "show databases"'],
     ['curl --password=xyz https://x', 'curl --password=*** https://x'],

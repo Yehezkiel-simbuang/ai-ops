@@ -78,6 +78,7 @@ export function MonitorPage() {
   return (
     <>
       <PageHead title="Monitor" icon={IconPulse}>
+        <Link to="/monitor">&lsaquo; Semua server</Link>
         {list && id && <select aria-label="Pilih server" value={id} onChange={(e) => navigate(`/monitor/${e.target.value}`)}>{list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
         {view.data && <ServerStatusBadge status={view.data.server.last_status} />}
         <Button icon={IconRefresh} onClick={() => check.mutateAsync()}>Periksa sekarang</Button>

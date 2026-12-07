@@ -1,5 +1,5 @@
-// Inventaris server: data, validasi, dan uji koneksi SSH. Hanya kunci SSH; password tidak pernah disimpan.
-// Kunci privat (opsional) disimpan terenkripsi; API tidak pernah mengembalikannya.
+// Inventaris server: data, validasi, dan uji koneksi SSH. Login dengan kunci SSH, atau password bila tidak ada kunci.
+// Kunci privat dan password (opsional) disimpan terenkripsi; API tidak pernah mengembalikannya.
 import { audit, bad, db } from './context.js';
 import { createHash } from 'node:crypto';
 import { open, seal } from './crypto.js';
@@ -9,10 +9,10 @@ const state: { exec: SSH.ExecFn } = { exec: SSH.exec };
 export function setExec(fn?: SSH.ExecFn): void { state.exec = fn ?? SSH.exec; }
 export function run(server: SSH.SshTarget, cmd: string, opt?: { timeoutMs?: number }): Promise<SSH.ExecResult> { return state.exec(server, cmd, opt); }
 
-export interface ServerRow { id: number; name: string; host: string; port: number; username: string; key_path: string; ssh_key_enc: string; ssh_pub: string; playground: boolean; exec_via: 'auto' | 'ssh' | 'agent'; use_sudo: boolean; services: string; notes: string; os_info: string; last_seen: number | null; last_status: string; created: number; open_alerts?: number }
-export interface ServerInput { generate_key?: boolean; playground?: boolean; name?: string; host?: string; port?: number; username?: string; key_path?: string; ssh_key?: string; use_sudo?: boolean; services?: string; notes?: string; exec_via?: string }
+export interface ServerRow { id: number; name: string; host: string; port: number; username: string; key_path: string; ssh_key_enc: string; ssh_password_enc: string; ssh_pub: string; playground: boolean; exec_via: 'auto' | 'ssh' | 'agent'; use_sudo: boolean; services: string; notes: string; os_info: string; last_seen: number | null; last_status: string; created: number; open_alerts?: number }
+export interface ServerInput { generate_key?: boolean; playground?: boolean; name?: string; host?: string; port?: number; username?: string; key_path?: string; ssh_key?: string; ssh_password?: string; clear_ssh_password?: boolean; use_sudo?: boolean; services?: string; notes?: string; exec_via?: string }
 
-const publicView = (s: ServerRow) => { const { ssh_key_enc, ...rest } = s; return { ...rest, has_ssh_key: !!ssh_key_enc }; };
+const publicView = (s: ServerRow) => { const { ssh_key_enc, ssh_password_enc, ...rest } = s; return { ...rest, has_ssh_key: !!ssh_key_enc, has_ssh_password: !!ssh_password_enc }; };
 
 function clean(b: ServerInput, old?: ServerRow) {
   const v = <K extends keyof ServerInput & keyof ServerRow>(k: K, d: unknown) => (b[k] !== undefined ? b[k] : old ? old[k] : d);
@@ -49,15 +49,18 @@ export async function save(body: ServerInput, id?: number | string) {
   const s = clean(body, old);
   const generated = body.generate_key ? await SSH.generateKeypair(`aiops-${s.name.replace(/[^A-Za-z0-9._-]/g, "-")}`.slice(0, 60)) : null;
   const keyEnc = generated ? seal(generated.privateKey) : body.ssh_key ? seal(cleanKey(body.ssh_key)) : old ? old.ssh_key_enc : '';
-  if (!keyEnc && !s.key_path) throw bad('Kunci SSH wajib: tempel kunci privat, atau isi path berkas kunci. Login dengan password tidak didukung.');
+  const pw = String(body.ssh_password ?? '');
+  if (pw.length > 256 || /[\r\n\0]/.test(pw)) throw bad('Password tidak valid (maks. 256 karakter, satu baris)');
+  const pwEnc = body.clear_ssh_password ? '' : pw ? seal(pw) : old ? old.ssh_password_enc : '';
+  if (!keyEnc && !s.key_path && !pwEnc) throw bad('Kredensial wajib: tempel kunci privat, isi path berkas kunci, atau isi password.');
   try {
-    if (old) await db().exec('UPDATE servers SET name=$1,host=$2,port=$3,username=$4,key_path=$5,ssh_key_enc=$6,use_sudo=$7,services=$8,notes=$9,exec_via=$10 WHERE id=$11', [s.name, s.host, s.port, s.username, s.key_path, keyEnc, s.use_sudo, s.services, s.notes, s.exec_via, old.id]);
-    else await db().exec('INSERT INTO servers(name,host,port,username,key_path,ssh_key_enc,use_sudo,services,notes,exec_via,created) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [s.name, s.host, s.port, s.username, s.key_path, keyEnc, s.use_sudo, s.services, s.notes, s.exec_via, Date.now()]);
+    if (old) await db().exec('UPDATE servers SET name=$1,host=$2,port=$3,username=$4,key_path=$5,ssh_key_enc=$6,use_sudo=$7,services=$8,notes=$9,exec_via=$10,ssh_password_enc=$11 WHERE id=$12', [s.name, s.host, s.port, s.username, s.key_path, keyEnc, s.use_sudo, s.services, s.notes, s.exec_via, pwEnc, old.id]);
+    else await db().exec('INSERT INTO servers(name,host,port,username,key_path,ssh_key_enc,use_sudo,services,notes,exec_via,ssh_password_enc,created) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [s.name, s.host, s.port, s.username, s.key_path, keyEnc, s.use_sudo, s.services, s.notes, s.exec_via, pwEnc, Date.now()]);
   } catch (e) { if ((e as { code?: string }).code === '23505') throw bad('Nama server sudah dipakai'); throw e; }
   if (body.playground !== undefined) await db().exec('UPDATE servers SET playground=$1 WHERE name=$2', [!!body.playground, s.name]);   // server uji: hanya yang ditandai boleh dipasangi susunan
   if (generated) await db().exec('UPDATE servers SET ssh_pub=$1 WHERE name=$2', [generated.publicKey, s.name]);
   else if (body.ssh_key) await db().exec("UPDATE servers SET ssh_pub='' WHERE name=$1", [s.name]);   // kunci ditempel pengguna: kunci publiknya tidak kita ketahui
-  await audit('pengguna', old ? 'server.ubah' : 'server.tambah', `${s.name} ${s.username}@${s.host}${generated ? ' (kunci dibuat aplikasi)' : ''}`);
+  await audit('pengguna', old ? 'server.ubah' : 'server.tambah', `${s.name} ${s.username}@${s.host}${generated ? ' (kunci dibuat aplikasi)' : ''}${pw ? ' (password diisi)' : ''}`);
   return publicView((await db().one<ServerRow>('SELECT * FROM servers WHERE name=$1', [s.name]))!);
 }
 export async function remove(id: number | string): Promise<void> { const s = await get(id); if (s) { await db().exec('DELETE FROM servers WHERE id=$1', [s.id]); await audit('pengguna', 'server.hapus', s.name); } }

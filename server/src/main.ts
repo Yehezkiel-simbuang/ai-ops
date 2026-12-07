@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import * as Agent from './agent.js';
 import * as Agents from './agents.js';
+import * as Chat from './chat.js';
 import * as Auth from './auth.js';
 import { loadConfig } from './config.js';
 import { setCtx } from './context.js';
@@ -30,7 +31,7 @@ async function main(): Promise<void> {
   // database bisa belum siap saat kontainer start bersamaan (compose): coba ulang
   for (let i = 1; ; i++) { if (await db.ping()) break; if (i >= 30) throw new Error('Database tidak bisa dihubungi setelah 30 percobaan'); log.warn(`menunggu database (${i}/30)`); await sleep(1000); }
   const applied = await migrate(db, MIGRATIONS, (m) => log.info(m), cfg.DB_SCHEMA); if (!applied.length) log.info('skema sudah terbaru');
-  await Auth.ensureAdmin(cfg); await Agent.recover(); await Incidents.recover(); await Playground.recover();
+  await Auth.ensureAdmin(cfg); await Agent.recover(); await Chat.recover(); await Incidents.recover(); await Playground.recover();
   Monitor.onTick(() => Agents.watchdog()); Monitor.onTick(() => Incidents.purge()); Monitor.onTick(() => Cve.tick()); Monitor.onTick(async () => { await LoadTests.watchdog(); }); Monitor.onTick(async () => { await Maint.runDigest(); }); Monitor.onTick(() => WebChecks.runDue());
 
   const server = createApp({ cfg, db, log }).listen(cfg.PORT, cfg.HOST, () => log.info({ host: cfg.HOST, port: cfg.PORT }, 'server mendengarkan'));

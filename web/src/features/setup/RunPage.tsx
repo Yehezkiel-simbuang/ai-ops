@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { q, useAction } from '@/api/queries';
 import type { PlanStepStatus, Run, RunCommand, RunDetail, RunThought } from '@/api/types';
@@ -9,11 +10,12 @@ import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Progress } from '@/components/ui/Charts';
 import { Empty, Hint, PageHead } from '@/components/ui/Layout';
-import { IconBad, IconBan, IconClose, IconEye, IconGauge, IconList, IconOk, IconPlay, IconRefresh, IconStop, IconTerminal, IconTimer, IconTrash, IconWrench, type IconType } from '@/components/icons';
+import { IconBad, IconBan, IconClose, IconEye, IconGauge, IconList, IconOk, IconPlay, IconRefresh, IconSend, IconStop, IconTerminal, IconTimer, IconTrash, IconWrench, type IconType } from '@/components/icons';
 import { del, post } from '@/lib/api';
 import { fmt } from '@/lib/format';
 import { NotifyOptIn } from '@/layout/useApprovalAlert';
 import { ApprovalCard } from './ApprovalCard';
+import { CommandExplain } from '@/components/CommandExplain';
 
 const STEP_ICON: Record<PlanStepStatus, [IconType, string]> = { pending: [IconTimer, 'pending'], running: [IconRefresh, 'running'], done: [IconOk, 'done'], failed: [IconBad, 'failed'], skipped: [IconClose, 'skipped'] };
 const CLASS_BADGE: Record<string, [Tone, IconType, string]> = { read: ['mute', IconEye, 'baca'], change: ['warn', IconWrench, 'ubah'] };
@@ -25,7 +27,7 @@ const CMD_STATUS = (c: RunCommand): [Tone, string] => ({
 export const TOP_UP = { addTurns: 20, addTokens: 150_000 };
 const WARN_AT = 0.8;
 export const usage = (r: Pick<Run, 'turns' | 'max_turns' | 'tokens' | 'token_budget'>) => ({ turns: r.turns / r.max_turns, tokens: r.tokens / r.token_budget });
-export const outOfBudget = (r: Pick<Run, 'status' | 'turns' | 'max_turns' | 'tokens' | 'token_budget'>) => r.status === 'stopped' && (r.turns >= r.max_turns || r.tokens >= r.token_budget);
+export const outOfBudget = (r: Pick<Run, 'status' | 'turns' | 'max_turns' | 'tokens' | 'token_budget'>) => r.status !== 'running' && r.status !== 'waiting_approval' && r.status !== 'draft' && (r.turns >= r.max_turns || r.tokens >= r.token_budget);   // server menolak start bila habis, apa pun statusnya
 const nearLimit = (r: Run) => { const u = usage(r); return Math.max(u.turns, u.tokens) >= WARN_AT; };
 
 function Plan({ run }: { run: Run }) {
@@ -66,6 +68,7 @@ function CommandCard({ c }: { c: RunCommand }) {
       <div className="bd">
         {c.purpose && <div className="thought">{c.purpose}</div>}
         <pre className="cmd">{c.command}</pre>
+        <CommandExplain explain={c.explain} open={c.status === 'pending_approval'} />
         {(c.status === 'blocked' || c.status === 'rejected') && <div className="lbl">{c.reason}</div>}
         {(c.stdout || c.stderr) && <details><summary>Keluaran{c.exit_code != null ? ` (exit ${c.exit_code})` : ''}</summary><pre className="out">{(c.stdout || '') + (c.stderr ? `\n[stderr]\n${c.stderr}` : '')}</pre></details>}
       </div>
@@ -104,6 +107,22 @@ function Timeline({ d }: { d: RunDetail }) {
   return <div className="tl">{items}</div>;
 }
 
+/** Arahan ke agen di tengah proses (mis. "pakai MySQL, bukan MariaDB"). Dibaca agen di giliran berikutnya dan lebih utama daripada rencana awal. */
+function NoteBox({ id, notes }: { id: string; notes: Array<{ ts: number; text: string }> }) {
+  const [text, setText] = useState('');
+  const send = useAction(() => post(`/api/runs/${id}/note`, { text: text.trim() }), { success: 'Arahan dikirim; dibaca agen di giliran berikutnya', invalidate: [['runs']], onSuccess: () => setText('') });
+  return (
+    <section className="panel" aria-label="Arahan untuk agen" style={{ margin: '0 0 14px' }}>
+      <div className="row" style={{ marginBottom: 6 }}><b>Arahan untuk agen</b><span className="lbl">Mengoreksi atau menambah petunjuk tanpa memulai proses baru. Berlaku di giliran berikutnya.</span></div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <textarea aria-label="Arahan" maxLength={1000} style={{ flex: '1 1 320px', minHeight: 54 }} placeholder="Contoh: Pakai MySQL (mysql-server), buang MariaDB yang sudah terpasang, lalu ulangi pembuatan database." value={text} onChange={(e) => setText(e.target.value)} />
+        <Button primary icon={IconSend} disabled={!text.trim() || send.isPending} onClick={() => send.mutateAsync()}>Kirim arahan</Button>
+      </div>
+      {notes.length > 0 && <ul className="lbl" style={{ margin: '8px 0 0', paddingLeft: 18 }} aria-label="Arahan terkirim">{notes.map((n) => <li key={`${n.ts}-${n.text}`}>{n.text}</li>)}</ul>}
+    </section>
+  );
+}
+
 function Body({ id, d }: { id: string; d: RunDetail }) {
   const { confirm } = useDialogs(), navigate = useNavigate(), run = d.run;
   const active = run.status === 'running' || run.status === 'waiting_approval';
@@ -126,10 +145,11 @@ function Body({ id, d }: { id: string; d: RunDetail }) {
         <Button icon={IconTrash} aria-label="Hapus proses" onClick={confirmDelete} />
       </PageHead>
       <div className="lbl" style={{ margin: '-8px 0 16px' }}>{run.server_name ?? 'tanpa server'} | tujuan: {run.goal}</div>
-      {run.summary && <Hint icon={run.status === 'needs_attention' ? IconBad : undefined}><span>{run.summary}</span></Hint>}
+      {run.summary && <Hint icon={run.status === 'needs_attention' ? IconBad : undefined}><span style={{ whiteSpace: 'pre-wrap' }}>{run.summary}</span></Hint>}   {/* ringkasan akhir memuat panduan deploy bernomor */}
       {(active || run.status === 'needs_attention') && <div style={{ margin: '0 0 12px' }}><NotifyOptIn /></div>}
       {spent && <Hint><span>Agen berhenti karena anggaran habis, bukan karena gagal. Langkah yang sudah selesai dan riwayat percakapan tetap tersimpan; Lanjutkan menambah {extra} dan agen meneruskan dari titik berhenti. Periksa dulu daftar langkah di kanan agar tahu apa yang sudah terpasang.</span></Hint>}
       {warn && <Hint><span>Anggaran hampir habis (giliran {run.turns} dari {run.max_turns}, token {fmt(run.tokens)} dari {fmt(run.token_budget)}). Bila habis di tengah langkah, server bisa setengah terpasang. <Button icon={IconGauge} onClick={() => topUp.mutateAsync()}>Tambah {extra}</Button></span></Hint>}
+      <NoteBox id={id} notes={d.notes ?? []} />
       <div className="cols wide-left">
         <div><h2><IconTerminal size={16} aria-hidden />Jalannya agen</h2><p className="lbl" style={{ marginBottom: 8 }}>Terbaru di atas. Perintah yang menunggu persetujuan selalu muncul paling atas.</p><Timeline d={d} /></div>
         <Plan run={run} />

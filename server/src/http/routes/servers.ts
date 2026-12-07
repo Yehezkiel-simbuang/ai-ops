@@ -6,7 +6,7 @@ import { handle, idParam, parse } from '../handle.js';
 
 const serverBody = z.object({
   generate_key: z.boolean().optional(), playground: z.boolean().optional(),
-  name: z.string().optional(), host: z.string().optional(), port: z.coerce.number().optional(), username: z.string().optional(), key_path: z.string().optional(), ssh_key: z.string().optional(),
+  name: z.string().optional(), host: z.string().optional(), port: z.coerce.number().optional(), username: z.string().optional(), key_path: z.string().optional(), ssh_key: z.string().optional(), ssh_password: z.string().max(256).optional(), clear_ssh_password: z.boolean().optional(),
   use_sudo: z.boolean().optional(), services: z.string().optional(), notes: z.string().optional(), exec_via: z.string().optional()
 });
 

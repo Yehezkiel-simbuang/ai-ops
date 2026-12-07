@@ -37,6 +37,8 @@ describe('katalog templat', () => {
       const goal = t.goal.replace(RULES, ''), all = `${goal} ${t.steps.join(' ')}`.replace(/(jangan|bukan)\s+curl\|sh/gi, '');   // kalimat larangannya sendiri bukan pelanggaran
       expect(all, t.id).not.toMatch(/curl[^.]*\|\s*(ba)?sh|wget[^.]*\|\s*(ba)?sh/i); expect(all, t.id).not.toMatch(/chmod\s+(-R\s+)?777|\b0\.0\.0\.0\b/); expect(all, t.id).not.toMatch(/--password|s-pS{6,}/);
     }
+    expect(SETUP_TEMPLATES.find((t) => t.id === 'mysql-install')!.goal).toMatch(/JANGAN memasang MariaDB/);   // MariaDB tidak dipakai
+    expect(SETUP_TEMPLATES.find((t) => t.id === 'mysql-install')!.goal).not.toMatch(/Pasang server MariaDB/);
     for (const id of ['postgres-install', 'mysql-install', 'redis-install', 'rabbitmq-install', 'qdrant-install']) expect(SETUP_TEMPLATES.find((t) => t.id === id)!.goal, id).toMatch(/mode 600/);   // sandi acak, disimpan di berkas terbatas
     expect(SETUP_TEMPLATES.find((t) => t.id === 'baseline')!.goal).toMatch(/reload, bukan restart/);   // pengerasan SSH tidak memutus akses
   });
@@ -46,6 +48,18 @@ describe('katalog templat', () => {
     for (const re of [/appendfsync everysec/, /auto-aof-rewrite-percentage/, /auto-aof-rewrite-min-size/, /sekitar 60% RAM/, /copy-on-write/, /TimeoutStartSec/, /redis-check-rdb/, /rdb_last_bgsave_status ok/, /paket Redis di Monitor/, /vm\.overcommit_memory=1/]) expect(t.goal, String(re)).toMatch(re);
     expect(t.steps.join(' ')).toMatch(/TimeoutStartSec/); expect(t.steps.join(' ')).toMatch(/redis-check-rdb/);
     expect(holes(t.goal)).toHaveLength(2); expect(t.ask).toEqual(['Batas memori', 'Cache atau persisten']); expect(t.maxTurns).toBeGreaterThanOrEqual(50);
+  });
+
+  it('templat Nginx membawa perkuatan yang memeriksa isi server, dan ada templat audit khusus yang membaca repo dan menguji berkas tersembunyi', () => {
+    for (const id of ['node-app', 'react-static', 'go-service', 'laravel', 'lb-nginx', 'nginx-tls']) {
+      const x = SETUP_TEMPLATES.find((t) => t.id === id)!;
+      for (const re of [/server_tokens off/, /default_server/, /berawalan titik/, /\.well-known/, /HEAD ke 127\.0\.0\.1/, /TLS hanya 1\.2 dan 1\.3/, /limit_req/, /client_max_body_size/, /jangan menghapusnya sendiri/]) expect(x.goal, `${id} ${re}`).toMatch(re);
+      expect(x.steps.join(' '), id).toMatch(/Perkuat Nginx dan uji/); expect(x.steps.at(-2), id).toMatch(/Perkuat Nginx/);   // sebelum langkah ringkasan terakhir
+    }
+    expect(SETUP_TEMPLATES.find((t) => t.id === 'baseline')!.goal).not.toMatch(/server_tokens/);   // templat non-Nginx tidak ikut
+    const h2 = SETUP_TEMPLATES.find((t) => t.id === 'nginx-harden')!;
+    for (const re of [/BACA ISI folder aplikasi/, /\.git, \.env/, /\*\.bak/, /HEAD ke 127\.0\.0\.1/, /200 berarti bocor/, /JANGAN menampilkan isi berkas rahasia/, /SATU PER SATU dengan persetujuan/, /nginx -t/, /reload, bukan restart/, /JANGAN menghapus atau memindahkannya sendiri/]) expect(h2.goal, String(re)).toMatch(re);
+    expect(h2.category).toBe('Jaringan dan TLS'); expect(h2.ask).toEqual(['Situs yang diaudit', 'Folder aplikasi atau repo']); expect(holes(h2.goal)).toHaveLength(2);
   });
 
   it('API templat mengembalikan kategori, ask, dan anggaran yang disarankan', async () => {
