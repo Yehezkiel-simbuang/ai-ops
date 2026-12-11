@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Hint, Note } from '@/components/ui/Layout';
 import { IconBolt, IconCheck, IconClose, IconEye, IconInfo, IconScale, IconSpark } from '@/components/icons';
 import { get, post, put } from '@/lib/api';
+import { ModalTitle } from '@/components/ui/Modal';
 
 export interface ScanService { unit: string; pack: string | null; noise: boolean }
 interface ScanResult { services: ScanService[]; ports: number[] }
@@ -89,7 +90,7 @@ function AddToStandard({ serverId, unit, onBack, onDone }: { serverId: number; u
   });
   return (
     <div className="form" aria-label="Tambahkan ke standar">
-      <h2><IconScale size={16} aria-hidden />Tambahkan {unit} ke standar</h2>
+      <ModalTitle><IconScale size={16} aria-hidden />Tambahkan {unit} ke standar</ModalTitle>
       <p className="lbl">Layanan ini belum ada di Standar pemantauan. Setelah disimpan, ia tercatat di database aplikasi: terpasang di server ini, dikenali di server lain yang punya unit {unit}, dan ambangnya diatur di halaman Standar.</p>
       <label className="field"><span>Nama layanan</span><input aria-label="Nama layanan" value={label} onChange={(e) => setLabel(e.target.value)} /></label>
       <label className="checkline"><input type="checkbox" checked={onoff} onChange={(e) => setOnoff(e.target.checked)} /><span>Pantau hidup atau mati (systemd)</span></label>
@@ -97,7 +98,7 @@ function AddToStandard({ serverId, unit, onBack, onDone }: { serverId: number; u
       <input aria-label="Judul pemeriksaan" placeholder="judul, mis. jumlah antrean" value={title} onChange={(e) => setTitle(e.target.value)} />
       <CommandTester serverId={serverId} initial="" saveLabel="Tambahkan ke daftar" onSave={async (command, warn, crit) => { setExtra((x) => [...x, customCheck(unit, title.trim() || `pemeriksaan ${x.length + 1}`, command, warn, crit)]); setTitle(''); }} />
       {extra.length > 0 && <ul className="plain">{extra.map((c) => <li key={c.name}><span className="mono">{c.name}</span> <Button icon={IconClose} aria-label={`Buang ${c.name}`} onClick={() => setExtra((x) => x.filter((y) => y !== c))} /></li>)}</ul>}
-      <div className="row"><Button primary icon={IconCheck} disabled={!checks.length} onClick={() => save.mutateAsync()}>Simpan ke standar dan pasang di server ini ({checks.length})</Button><Button icon={IconClose} onClick={onBack}>Kembali</Button></div>
+      <div className="row actions"><Button primary icon={IconCheck} disabled={!checks.length} onClick={() => save.mutateAsync()}>Simpan ke standar dan pasang di server ini ({checks.length})</Button><Button icon={IconClose} onClick={onBack}>Kembali</Button></div>
     </div>
   );
 }
@@ -113,7 +114,7 @@ export function ServicesPanel({ serverId, existing, onClose }: { serverId: numbe
   if (adding) return <AddToStandard serverId={serverId} unit={adding} onBack={() => setAdding(null)} onDone={onClose} />;
   return (
     <div className="form" aria-label="Layanan di server">
-      <h2><IconEye size={16} aria-hidden />Layanan yang berjalan di server</h2>
+      <ModalTitle><IconEye size={16} aria-hidden />Layanan yang berjalan di server</ModalTitle>
       <p className="lbl">Daftar ini dibaca langsung dari server (systemd), bukan dari daftar bawaan aplikasi. Centang yang ingin dipantau hidup atau matinya.</p>
       <Async query={scan}>{(d) => {
         const rows = d.services.filter((s) => (system || !s.noise) && s.unit.toLowerCase().includes(q.toLowerCase()));
@@ -137,7 +138,7 @@ export function ServicesPanel({ serverId, existing, onClose }: { serverId: numbe
               ))}
               {!rows.length && <li className="lbl">Tidak ada yang cocok.</li>}
             </ul>
-            <div className="row"><Button primary icon={IconCheck} disabled={!picked.size} onClick={() => addActive.mutateAsync()}>Pantau {picked.size || ''} layanan terpilih (hidup atau mati)</Button><Button icon={IconClose} onClick={onClose}>Tutup</Button></div>
+            <div className="row actions"><Button primary icon={IconCheck} disabled={!picked.size} onClick={() => addActive.mutateAsync()}>Pantau {picked.size || ''} layanan terpilih (hidup atau mati)</Button><Button icon={IconClose} onClick={onClose}>Tutup</Button></div>
             {unknown > 0 && <div style={{ marginTop: 14 }}><h3>Pemeriksaan lebih dalam (opsional)</h3><Suggestions serverId={serverId} units={[...picked]} onSaved={onClose} /></div>}
           </>
         );
@@ -151,9 +152,9 @@ export function EditCommand({ serverId, checkId, params, warn, crit, onDone }: {
   const save = useAction((v: { command: string; warn: string; crit: string }) => put(`/api/checks/${checkId}`, { params: { ...params, command: v.command }, warn: v.warn === '' ? null : Number(v.warn), crit: v.crit === '' ? null : Number(v.crit) }), { success: 'Perintah diperbarui', invalidate: [['servers', serverId, 'monitor']], onSuccess: onDone });
   return (
     <div className="form">
-      <h2>Ubah perintah</h2>
+      <ModalTitle>Ubah perintah</ModalTitle>
       <CommandTester serverId={serverId} initial={String(params.command ?? '')} warn={warn == null ? '' : String(warn)} crit={crit == null ? '' : String(crit)} saveLabel="Simpan perubahan" onSave={(command, w, c) => save.mutateAsync({ command, warn: w, crit: c })} />
-      <div className="row"><Button icon={IconClose} onClick={onDone}>Batal</Button></div>
+      <div className="row actions"><Button icon={IconClose} onClick={onDone}>Batal</Button></div>
     </div>
   );
 }

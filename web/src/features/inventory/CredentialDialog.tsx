@@ -6,7 +6,7 @@ import type { Credential, CredentialInput, CredentialKind, CredentialSaved, Gene
 import { useDialogs } from '@/components/dialogs/DialogProvider';
 import { Button } from '@/components/ui/Button';
 import { Field, useForm } from '@/components/ui/Field';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconCheck, IconClose, IconKey, IconRefresh } from '@/components/icons';
 import { post, put } from '@/lib/api';
 import { dateInputToMs, dateStr } from '@/lib/format';
@@ -48,7 +48,7 @@ function Form({ serverId: fixedServerId, credential, onClose }: Omit<Props, 'ope
 
   return (
     <form className="form" autoComplete="off" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <h2><IconKey size={16} aria-hidden />{credential ? 'Ubah kredensial' : 'Kredensial baru'}</h2>
+      <ModalTitle><IconKey size={16} aria-hidden />{credential ? 'Ubah kredensial' : 'Kredensial baru'}</ModalTitle>
       {pickable && (
         <Field label="Server (opsional)"><select aria-label="Server" value={picked} onChange={(e) => setPicked(e.target.value)}>
           <option value="">Umum (tidak terikat ke server)</option>{servers.data?.map((sv) => <option key={sv.id} value={sv.id}>{sv.name} ({sv.host})</option>)}
@@ -75,7 +75,7 @@ function Form({ serverId: fixedServerId, credential, onClose }: Omit<Props, 'ope
         <Field label="Ingatkan ganti password tiap (hari)"><input type="number" min={1} max={3650} placeholder="hari, mis. 90" {...bind('rot')} /></Field>
         <Field label="Kedaluwarsa pada"><input type="date" {...bind('exp')} /></Field>
       </div>
-      <div className="row"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>
+      <div className="row actions"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>
     </form>
   );
 }

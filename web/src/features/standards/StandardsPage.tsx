@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Fold } from '@/components/ui/Fold';
 import { Hint, Note, PageHead } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import type { Level } from '@/api/types';
 import { LABEL, LEVELS, MEANING } from '@/lib/levels';
 import { LevelBadge } from '@/components/StatusBadges';
@@ -101,9 +101,9 @@ function AiDialog({ onClose }: { onClose: () => void }) {
   const toggle = (k: string) => setPicked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   return (
     <div className="form">
-      <h2><IconSpark size={16} aria-hidden />Usulan AI untuk standar</h2>
+      <ModalTitle><IconSpark size={16} aria-hidden />Usulan AI untuk standar</ModalTitle>
       <p className="lbl">AI membaca data nyata 7 hari dari server Anda (min, rata-rata, p95, maks) dan mengusulkan ambang di atas kebiasaan normal. Yang datanya kurang dari 30 sampel dibiarkan. Ini tebakan terarah: tinjau sebelum menerapkan.</p>
-      {!res && <div className="row"><Button primary icon={IconSpark} onClick={() => ask.mutateAsync()}>Minta usulan</Button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>}
+      {!res && <div className="row actions"><Button primary icon={IconSpark} onClick={() => ask.mutateAsync()}>Minta usulan</Button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>}
       {res && (
         <>
           <p className="lbl">Ditulis AI ({res.model}). Data cukup untuk {res.withData} dari {res.total} pemeriksaan.</p>
@@ -117,7 +117,7 @@ function AiDialog({ onClose }: { onClose: () => void }) {
               </li>
             ))}
           </ul>
-          <div className="row"><Button primary icon={IconCheck} disabled={!picked.size} onClick={() => apply.mutateAsync()}>Terapkan {picked.size || ''} yang dipilih</Button><Button icon={IconClose} onClick={onClose}>Tutup</Button></div>
+          <div className="row actions"><Button primary icon={IconCheck} disabled={!picked.size} onClick={() => apply.mutateAsync()}>Terapkan {picked.size || ''} yang dipilih</Button><Button icon={IconClose} onClick={onClose}>Tutup</Button></div>
         </>
       )}
     </div>

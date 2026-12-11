@@ -12,6 +12,7 @@ import { Fold } from '@/components/ui/Fold';
 import { Hint } from '@/components/ui/Layout';
 import { IconClose, IconPlus } from '@/components/icons';
 import { post } from '@/lib/api';
+import { ModalTitle } from '@/components/ui/Modal';
 
 const HOLE = /\[ISI:[^\]]*\]/;
 const HOLES = /\[ISI:([^\]]*)\]/g;
@@ -71,7 +72,7 @@ export function NewRunForm({ servers, templates, onClose }: { servers: Server[];
   const todo = holes.filter((h) => !(fills[h.token] ?? '').trim()).length;
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-      <h2><IconPlus size={16} aria-hidden />Proses baru</h2>
+      <ModalTitle><IconPlus size={16} aria-hidden />Proses baru</ModalTitle>
       <div className="setup-split">
         <TemplatePicker templates={templates} value={template} onPick={pick} />
         <section className="setup-block" aria-label="Atur proses">
@@ -102,7 +103,7 @@ export function NewRunForm({ servers, templates, onClose }: { servers: Server[];
             <Field label="Anggaran token"><input type="number" min={5000} step={5000} {...bind('tokenBudget')} /></Field>
           </div>
           {unfilled && <p className="lbl" role="alert" style={{ color: 'var(--bad)' }}>Tujuan masih berisi {unfilled[0]}. {holes.length ? 'Lengkapi kolom "Isi dulu" di atas' : 'Ganti dengan nilai sebenarnya'} (atau tulis "tidak ada") sebelum membuat proses.</p>}
-          <div className="row">
+          <div className="row actions">
             <button type="submit" className="primary" disabled={create.isPending || !servers.length || !!unfilled}><IconPlus size={16} aria-hidden />Buat proses</button>
             <Button icon={IconClose} onClick={onClose}>Batal</Button>
           </div>

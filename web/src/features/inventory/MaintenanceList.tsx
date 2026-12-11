@@ -8,7 +8,7 @@ import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Field, useForm } from '@/components/ui/Field';
 import { Empty, Item, List } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconCheck, IconClose, IconTimer, IconTrash } from '@/components/icons';
 import { del, post } from '@/lib/api';
 import { dateInputToMs, dateStr, dueText } from '@/lib/format';
@@ -57,14 +57,14 @@ export function TaskList({ tasks, withServer = false, empty }: { tasks: Maintena
   return <List>{tasks.map((t) => <TaskRow key={t.id} t={t} withServer={withServer} />)}</List>;
 }
 
-export function TaskForm({ serverId, onClose }: { serverId: number; onClose: () => void }) {
+export function TaskForm({ serverId, onClose, bare = false }: { serverId: number; onClose: () => void; bare?: boolean }) {
   const { values, bind } = useForm({ title: '', description: '', every: '', due: '', priority: 'normal' });
   const save = useAction(() => post(`/api/servers/${serverId}/maintenance`, {
     title: values.title, description: values.description, every_days: values.every === '' ? null : Number(values.every), due_at: dateInputToMs(String(values.due)), priority: values.priority
   } satisfies NewTask), { success: 'Tugas ditambahkan', invalidate: refreshKeys(serverId), onSuccess: onClose });
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <h2><IconTimer size={16} aria-hidden />Tugas pemeliharaan baru</h2>
+      {!bare && <ModalTitle><IconTimer size={16} aria-hidden />Tugas pemeliharaan baru</ModalTitle>}
       <Field label="Judul"><input required placeholder="mis. Ganti baterai UPS" {...bind('title')} /></Field>
       <Field label="Keterangan"><input {...bind('description')} /></Field>
       <div className="cols tight">
@@ -72,7 +72,7 @@ export function TaskForm({ serverId, onClose }: { serverId: number; onClose: () 
         <Field label="Jatuh tempo pertama"><input type="date" {...bind('due')} /></Field>
       </div>
       <Field label="Prioritas"><select {...bind('priority')}>{['normal', 'tinggi', 'rendah'].map((p) => <option key={p}>{p}</option>)}</select></Field>
-      <div className="row"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>
+      <div className="row actions"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>
     </form>
   );
 }

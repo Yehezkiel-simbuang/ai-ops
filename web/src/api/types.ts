@@ -8,7 +8,7 @@ export type ServerStatus = 'ok' | 'peringatan' | 'tidak terjangkau' | 'belum';
 export type ExecVia = 'auto' | 'ssh' | 'agent';
 export interface Server {
   id: number; name: string; host: string; port: number; username: string; key_path: string; has_ssh_key: boolean; has_ssh_password: boolean; ssh_pub: string; playground: boolean; use_sudo: boolean; services: string; notes: string;
-  exec_via: ExecVia; os_info: string; last_seen: number | null; last_status: ServerStatus; open_alerts: number;
+  exec_via: ExecVia; os_info: string; last_seen: number | null; last_status: ServerStatus; open_alerts: number; agent_down?: boolean;
 }
 export interface ServerInput {
   name: string; host: string; port: number; username: string; key_path: string; ssh_key?: string; ssh_password?: string; clear_ssh_password?: boolean; use_sudo: boolean; services: string; notes: string;
@@ -22,7 +22,7 @@ export interface UsageTotal { input: number; output: number; calls: number; cost
 export interface Overview {
   servers: Array<Pick<Server, 'id' | 'name' | 'host' | 'last_seen' | 'open_alerts'> & { status: ServerStatus }>;
   pending: PendingCommand[]; incidents: Incident[]; recsWaiting: number;
-  maintenance: { overdue: number; soon: number; top?: Array<{ title: string; server_name: string | null }> }; rotationDue: number; playgroundFailed?: number;
+  maintenance: { overdue: number; soon: number; top?: Array<{ title: string; server_name: string | null }> }; rotationDue: number; playgroundFailed?: number; cveServers?: number;
   runs: Run[]; usage: UsageTotal; alerts: Alert[]; setupReady: boolean; monitorReady: boolean;
 }
 

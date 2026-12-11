@@ -12,6 +12,7 @@ import { IconAlert, IconCheck, IconEye, IconList, IconServer, IconShield, IconTr
 import { del, post } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { Feed } from './Feed';
 import { CVE_RE, cveQ } from './queries';
 import type { Advice, CveLookup, ServerVerdict, Verdict } from './types';
 
@@ -105,6 +106,7 @@ export function CvePage() {
       </form>
       {id && !valid && <Hint icon={IconAlert}>"{id}" bukan nomor CVE yang valid. Contoh: CVE-2026-98432.</Hint>}
       {valid && <Async query={result}>{(d) => <Result d={d} />}</Async>}
+      {!id && <Feed />}
       <Section title="CVE yang dipantau" icon={IconEye}>
         <Async query={watches}>{(rows) => rows.length ? (
           <List>{rows.map((w) => <Item key={w.cve} to={`/cve/${w.cve}`} title={w.cve} sub={[`${w.state.map((s) => `${s.key}: ${s.value}`).join(', ') || 'belum ada data'} | dicek ${ago(w.last_check)}${w.notified ? ` | terakhir mengabari ${ago(w.notified)}` : ''}`]} />)}</List>

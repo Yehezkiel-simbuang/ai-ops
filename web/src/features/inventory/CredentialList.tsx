@@ -7,7 +7,7 @@ import { useDialogs } from '@/components/dialogs/DialogProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Empty, Item, List } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconEye, IconHistory, IconRefresh, IconTrash, IconWrench } from '@/components/icons';
 import { del, get, post } from '@/lib/api';
 import { ago, dateStr } from '@/lib/format';
@@ -26,11 +26,11 @@ function VersionsDialog({ credential, onClose }: { credential: Credential; onClo
   };
   return (
     <>
-      <h2><IconHistory size={16} aria-hidden />Riwayat password: {credential.label}</h2>
+      <ModalTitle><IconHistory size={16} aria-hidden />Riwayat password: {credential.label}</ModalTitle>
       {versions.data?.length
         ? <List>{versions.data.map((v, i) => <Item key={v.id} title={`${i === 0 ? 'Saat ini | ' : ''}${dateStr(v.changed_at)}`} sub={[`diubah oleh ${v.changed_by ?? '-'}`]}><Button icon={IconEye} onClick={() => view(v)}>Lihat</Button></Item>)}</List>
         : <Empty>{versions.isPending ? 'Memuat...' : 'Belum ada.'}</Empty>}
-      <div className="row" style={{ marginTop: 12 }}><Button onClick={onClose}>Tutup</Button></div>
+      <div className="row actions" style={{ marginTop: 12 }}><Button onClick={onClose}>Tutup</Button></div>
     </>
   );
 }

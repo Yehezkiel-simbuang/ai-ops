@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Field, useForm } from '@/components/ui/Field';
 import { Empty, Item, List } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconCheck, IconClose, IconList, IconOk, IconPlus, IconTrash, IconWrench } from '@/components/icons';
 import { del, post } from '@/lib/api';
 import { toast } from '@/lib/toast';
@@ -29,7 +29,7 @@ function ProviderForm({ config, editing, onDone }: { config: AppConfig; editing:
   };
   return (
     <form className="form" autoComplete="off" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <h2><IconPlus size={16} aria-hidden />{editing ? `Ubah ${editing.label}` : 'Tambah penyedia'}</h2>
+      <ModalTitle><IconPlus size={16} aria-hidden />{editing ? `Ubah ${editing.label}` : 'Tambah penyedia'}</ModalTitle>
       <Field label="Preset">
         <select aria-label="Preset penyedia" value="" onChange={(e) => applyPreset(e.target.value)}>
           <option value="">Kustom (isi manual)</option>{config.presets.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -46,7 +46,7 @@ function ProviderForm({ config, editing, onDone }: { config: AppConfig; editing:
       <Field label={<>API key {editing?.hasKey && <em style={{ fontStyle: 'normal' }}>(kosongkan untuk mempertahankan {editing.keyHint})</em>}</>}>
         <input type="password" autoComplete="new-password" spellCheck={false} {...bind('apiKey')} />
       </Field>
-      <div className="row">
+      <div className="row actions">
         <button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button>
         <Button icon={IconClose} onClick={() => { reset(BLANK); onDone(); }}>Batal</Button>
       </div>

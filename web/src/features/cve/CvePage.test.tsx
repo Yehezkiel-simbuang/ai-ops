@@ -77,3 +77,25 @@ describe('halaman Cek CVE', () => {
     expect(await screen.findByText(/bukan nomor CVE yang valid/)).toBeInTheDocument(); expect(calls.some((c) => c.path.startsWith('/api/cve/'))).toBe(false);
   });
 });
+
+describe('CVE terbaru di halaman Cek CVE', () => {
+  const feed = {
+    running: false, synced: Date.now(), error: null, since: Date.now() - 864e5,
+    servers: [{ server_id: 3, name: 'srv-web', host: '10.0.0.3', release: 'Ubuntu 24.04', checked: Date.now(), notices: 1, cves: 2, exploited: ['CVE-2026-10001'], reboot: false, packages: [{ name: 'openssl', installed: '3.0.13-0ubuntu3.4', fixed: '3.0.13-0ubuntu3.5', kernel: false }], note: null }],
+    notices: [
+      { id: 'USN-10-1', release: 'Ubuntu 24.04', title: 'OpenSSL vulnerabilities', published: Date.now(), cves: ['CVE-2026-10001'], cveTotal: 1, exploited: ['CVE-2026-10001'], affected: [{ server_id: 3, name: 'srv-web', packages: [] }] },
+      { id: 'USN-9-1', release: 'Ubuntu 24.04', title: 'nginx vulnerabilities', published: Date.now() - 1000, cves: [], cveTotal: 0, exploited: [], affected: [] }
+    ]
+  };
+  it('menampilkan server yang perlu di-patch, menyaring pemberitahuan, dan bisa diperbarui', async () => {
+    const calls = mockApi({ 'GET /api/cve-feed': { body: feed }, 'GET /api/cve': { body: [] }, 'POST /api/cve-feed/refresh': { body: { ok: true } } });
+    page('/cve');
+    expect(await screen.findByText('Patch segera')).toBeInTheDocument(); expect(screen.getByText('openssl: 3.0.13-0ubuntu3.4 -> 3.0.13-0ubuntu3.5')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buka halaman patch' })).toHaveAttribute('href', '/patch/3');
+    const table = screen.getByRole('table', { name: 'Pemberitahuan keamanan terbaru' });
+    expect(within(table).getByText('USN-10-1')).toBeInTheDocument(); expect(within(table).queryByText('USN-9-1')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Semua terbaru (2)' })); expect(within(table).getByText('USN-9-1')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Perbarui sekarang' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/cve-feed/refresh')).toBe(true));
+  });
+});

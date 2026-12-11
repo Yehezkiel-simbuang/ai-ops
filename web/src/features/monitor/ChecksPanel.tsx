@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, useForm } from '@/components/ui/Field';
 import { Link } from 'react-router-dom';
 import { Empty, Item, List } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { FIELD_LABELS } from './fieldLabels';
 import { EditCommand, ServicesPanel } from './ServicesPanel';
 import { IconAlert, IconBad, IconBulb, IconCheck, IconEye, IconList, IconOk, IconWrench, IconPlus, IconTimer, IconTrash, type IconType } from '@/components/icons';
@@ -89,7 +89,7 @@ function DiscoverPanel({ serverId, meta, found, onClose }: { serverId: number; m
   }, { success: (n) => `${n} pemeriksaan ditambahkan`, invalidate: [['servers', serverId, 'monitor']], onSuccess: onClose });
   return (
     <div className="panel" style={{ marginBottom: 12 }}>
-      <h2><IconBulb size={16} aria-hidden />Paket yang disarankan</h2>
+      <ModalTitle><IconBulb size={16} aria-hidden />Paket yang disarankan</ModalTitle>
       <List>{detected.map((p) => <PackRow key={p.id} pack={p} detected state={state} />)}</List>
       {others.length > 0 && (
         <details style={{ marginTop: 10 }}>
@@ -97,7 +97,7 @@ function DiscoverPanel({ serverId, meta, found, onClose }: { serverId: number; m
           <div className="body"><List>{others.map((p) => <PackRow key={p.id} pack={p} detected={false} state={state} />)}</List></div>
         </details>
       )}
-      <div className="row" style={{ marginTop: 10 }}><Button primary icon={IconCheck} onClick={() => apply.mutateAsync()}>Terapkan paket terpilih</Button><Button onClick={onClose}>Tutup</Button></div>
+      <div className="row actions" style={{ marginTop: 10 }}><Button primary icon={IconCheck} onClick={() => apply.mutateAsync()}>Terapkan paket terpilih</Button><Button onClick={onClose}>Tutup</Button></div>
     </div>
   );
 }
@@ -114,7 +114,7 @@ function AddCheckPanel({ serverId, meta, onClose }: { serverId: number; meta: Ch
   );
   return (
     <div className="panel form" style={{ marginBottom: 12 }}>
-      <h2><IconPlus size={16} aria-hidden />Pemeriksaan baru</h2>
+      <ModalTitle><IconPlus size={16} aria-hidden />Pemeriksaan baru</ModalTitle>
       <Field label="Tipe">
         <select aria-label="Tipe pemeriksaan" value={values.type} onChange={(e) => { set('type', e.target.value); setParams({}); }}>{meta.types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
       </Field>
@@ -126,7 +126,7 @@ function AddCheckPanel({ serverId, meta, onClose }: { serverId: number; meta: Ch
       <Field label="Arah"><select {...bind('dir')}><option value="gt">Bahaya bila nilai NAIK melewati ambang</option><option value="lt">Bahaya bila nilai TURUN di bawah ambang</option></select></Field>
       <label className="checkline"><input type="checkbox" {...bindCheck('delta')} /><span>Pakai selisih sejak pemeriksaan lalu (untuk penghitung yang terus naik, mis. galat di log)</span></label>
       <Field label="Konfirmasi (gagal berturut-turut sebelum peringatan)"><input type="number" min={1} max={10} {...bind('confirm')} /></Field>
-      <div className="row"><Button primary icon={IconCheck} onClick={() => save.mutateAsync()}>Simpan</Button><Button onClick={onClose}>Tutup</Button></div>
+      <div className="row actions"><Button primary icon={IconCheck} onClick={() => save.mutateAsync()}>Simpan</Button><Button onClick={onClose}>Tutup</Button></div>
     </div>
   );
 }

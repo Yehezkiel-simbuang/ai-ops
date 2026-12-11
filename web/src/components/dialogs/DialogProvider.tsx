@@ -5,7 +5,7 @@ import { clearClipboard, copyText } from '@/lib/clipboard';
 import { toast } from '@/lib/toast';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
-import { Modal } from '../ui/Modal';
+import { Modal, ModalTitle } from '../ui/Modal';
 import { IconCheck, IconClose, IconCopy, IconKey, IconLock } from '../icons';
 
 const SECRET_VISIBLE_MS = 30_000;
@@ -70,9 +70,9 @@ function ConfirmBody({ a, close }: { a: Extract<Active, { kind: 'confirm' }>; cl
   const done = (ok: boolean) => { a.resolve(ok); close(); };
   return (
     <div className="form">
-      <h2><IconCheck size={16} aria-hidden />Konfirmasi</h2>
+      <ModalTitle><IconCheck size={16} aria-hidden />Konfirmasi</ModalTitle>
       <div className="note" style={{ whiteSpace: 'pre-line' }}>{a.message}</div>
-      <div className="row"><Button primary icon={IconCheck} onClick={() => done(true)}>{a.confirmLabel}</Button><Button icon={IconClose} onClick={() => done(false)}>Batal</Button></div>
+      <div className="row actions"><Button primary icon={IconCheck} onClick={() => done(true)}>{a.confirmLabel}</Button><Button icon={IconClose} onClick={() => done(false)}>Batal</Button></div>
     </div>
   );
 }
@@ -85,12 +85,12 @@ function TextBody({ a, secret, title, label, confirmLabel, icon, close }: {
   const submit = (e: FormEvent) => { e.preventDefault(); done(value); };
   return (
     <form className="form" onSubmit={submit}>
-      <h2>{icon === 'lock' ? <IconLock size={16} aria-hidden /> : <IconCheck size={16} aria-hidden />}{title}</h2>
+      <ModalTitle>{icon === 'lock' ? <IconLock size={16} aria-hidden /> : <IconCheck size={16} aria-hidden />}{title}</ModalTitle>
       <p className="note">{a.message}</p>
       <Field label={label}>
         <input autoFocus type={secret ? 'password' : 'text'} autoComplete={secret ? 'current-password' : 'off'} value={value} onChange={(e) => setValue(e.target.value)} aria-label={label} />
       </Field>
-      <div className="row"><button type="submit" className="primary"><IconCheck size={16} aria-hidden />{confirmLabel}</button><Button icon={IconClose} onClick={() => done(null)}>Batal</Button></div>
+      <div className="row actions"><button type="submit" className="primary"><IconCheck size={16} aria-hidden />{confirmLabel}</button><Button icon={IconClose} onClick={() => done(null)}>Batal</Button></div>
     </form>
   );
 }
@@ -105,11 +105,11 @@ function SecretBody({ a, close }: { a: Extract<Active, { kind: 'secret' }>; clos
   };
   return (
     <div className="form">
-      <h2><IconKey size={16} aria-hidden />{a.title}</h2>
+      <ModalTitle><IconKey size={16} aria-hidden />{a.title}</ModalTitle>
       {a.sub && <p className="note">{a.sub}</p>}
       <pre className="out" style={{ fontSize: '.95rem', wordBreak: 'break-all' }}>{a.secret}</pre>
       {!a.persistent && <span className="lbl">Disembunyikan otomatis dalam 30 detik</span>}
-      <div className="row"><Button primary icon={IconCopy} onClick={copy}>Salin</Button><Button icon={IconClose} onClick={close}>Tutup</Button></div>
+      <div className="row actions"><Button primary icon={IconCopy} onClick={copy}>Salin</Button><Button icon={IconClose} onClick={close}>Tutup</Button></div>
     </div>
   );
 }

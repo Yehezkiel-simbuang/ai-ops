@@ -8,7 +8,7 @@ import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Empty, Item, List, Note, PageHead, Section } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconClose, IconGlobe, IconPause, IconPlay, IconPlus, IconRefresh, IconTrash } from '@/components/icons';
 import { del, patch, post } from '@/lib/api';
 import { ago } from '@/lib/format';
@@ -58,7 +58,7 @@ function NewForm({ onDone }: { onDone: () => void }) {
   const pickKind = (k: WebKind) => { setKind(k); setF({ ...f, interval_s: k === 'vercel' ? MIN_INTERVAL.vercel : INITIAL.interval_s }); };
   return (
     <div className="form">
-      <h3>Tambah layanan</h3>
+      <ModalTitle>Tambah layanan</ModalTitle>
       <Field label="Nama"><input placeholder="Toko online" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
       <Field label="Jenis"><select aria-label="Jenis pemantauan" value={kind} onChange={(e) => pickKind(e.target.value as WebKind)}>{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       {kind === 'http' ? (
@@ -77,7 +77,7 @@ function NewForm({ onDone }: { onDone: () => void }) {
         <Field label="Beri tahu setelah (kali gagal)"><input type="number" min={1} max={10} value={f.confirm} onChange={num('confirm')} /></Field>
       </div>
       <p className="lbl">Gagal sekali belum tentu masalah; notifikasi baru dikirim setelah gagal berturut-turut sebanyak angka di atas, dan sekali lagi saat pulih.</p>
-      <div className="row"><Button primary icon={IconPlus} disabled={!ready} onClick={() => add.mutateAsync()}>Tambah</Button><Button icon={IconClose} onClick={onDone}>Batal</Button></div>
+      <div className="row actions"><Button primary icon={IconPlus} disabled={!ready} onClick={() => add.mutateAsync()}>Tambah</Button><Button icon={IconClose} onClick={onDone}>Batal</Button></div>
     </div>
   );
 }

@@ -38,7 +38,14 @@ async function withAgentState<T extends ServerRow | ReturnType<typeof publicView
   if (!rows.length) return rows;
   const agents = new Map((await db().query<{ server_id: number; online: boolean; last_seen: number }>('SELECT server_id, online, last_seen FROM agents WHERE last_seen IS NOT NULL')).map((r) => [Number(r.server_id), r]));
   const urgent = new Set((await db().query<{ server_id: number }>("SELECT DISTINCT server_id FROM alerts WHERE NOT resolved AND level IN ('major','critical')")).map((r) => Number(r.server_id)));
-  return rows.map((s) => { const a = agents.get(s.id); return a ? { ...s, last_seen: Math.max(s.last_seen ?? 0, Number(a.last_seen)), last_status: !a.online ? 'tidak terjangkau' : urgent.has(s.id) ? 'peringatan' : 'ok' } : s; });
+  return rows.map((s) => {
+    const a = agents.get(s.id); if (!a) return s;
+    const healthy = urgent.has(s.id) ? 'peringatan' : 'ok', ssh = Number(s.last_seen ?? 0), last_seen = Math.max(ssh, Number(a.last_seen));
+    if (a.online) return { ...s, last_seen, last_status: healthy };
+    // agen mati: bila SSH berhasil SETELAH agen diam, hasil SSH yang lebih baru yang dipakai (termasuk bila pemeriksaan SSH sesudahnya gagal)
+    const last_status = ssh > Number(a.last_seen) ? (s.last_status === 'ok' ? healthy : s.last_status) : 'tidak terjangkau';
+    return { ...s, last_seen, last_status, agent_down: true };
+  });
 }
 export async function list() { return withAgentState((await db().query<ServerRow>('SELECT s.*, (SELECT COUNT(*) FROM alerts a WHERE a.server_id=s.id AND NOT a.resolved AND a.level<>\'info\')::int AS open_alerts FROM servers s ORDER BY s.name')).map(publicView)); }
 export async function get(id: number | string): Promise<ServerRow | undefined> { return db().one<ServerRow>('SELECT * FROM servers WHERE id=$1', [Number(id)]); }

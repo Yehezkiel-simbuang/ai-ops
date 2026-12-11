@@ -14,3 +14,7 @@ export interface CveLookup {
   releaseLabels: Record<string, string>; servers: ServerVerdict[]; advice: Advice[]; watching: boolean;
 }
 export interface CveWatch { cve: string; created: number; last_check: number | null; notified: number | null; state: Array<{ key: string; value: string }> }
+export interface FeedHit { name: string; installed: string; fixed: string; kernel: boolean }
+export interface FeedServer { server_id: number; name: string; host: string; release: string | null; checked: number | null; notices: number; cves: number; exploited: string[]; reboot: boolean; packages: FeedHit[]; note: string | null }
+export interface FeedNotice { id: string; release: string; title: string; published: number; cves: string[]; cveTotal: number; exploited: string[]; affected: Array<{ server_id: number; name: string; packages: FeedHit[] }> }
+export interface CveFeed { running: boolean; synced: number | null; error: string | null; since: number | null; servers: FeedServer[]; notices: FeedNotice[] }

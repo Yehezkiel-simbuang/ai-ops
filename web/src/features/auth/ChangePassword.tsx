@@ -39,7 +39,7 @@ export function ChangePasswordForm({ forced = false, onCancel }: { forced?: bool
       <ul className="rules" aria-label="Syarat password baru">
         {rules.map((r) => <li key={r.label} className={r.ok ? 'ok' : ''}>{r.ok ? <IconCheck size={14} aria-hidden /> : <IconClose size={14} aria-hidden />}<span>{r.label}</span></li>)}
       </ul>
-      <div className="row">
+      <div className={onCancel ? "row actions" : "row"}>
         <button type="submit" className="primary" disabled={!valid || change.isPending}><IconLock size={16} aria-hidden />Ganti password</button>
         {onCancel && <Button icon={IconClose} onClick={onCancel}>Batal</Button>}
       </div>

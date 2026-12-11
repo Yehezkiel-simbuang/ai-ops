@@ -157,7 +157,9 @@ ul.events { list-style: none; padding: 0; margin: 8px 0 0; }
   .verdict { padding: 14px; gap: 10px; }
   .verdict h2 { font-size: 1.2rem; }
   details.group > summary { flex-wrap: wrap; }
-  dialog.dlg { padding: 16px; max-height: 92dvh; }
+  dialog.dlg { max-height: 92dvh; }
+  .dlg-body { padding: 14px 16px 16px; }
+  .dlg-head { padding-left: 16px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .tile b { font-size: 1.35rem; }
   fieldset.filters { gap: 14px; padding: 10px; }
@@ -334,3 +336,23 @@ fieldset.tpl-fills legend { font-weight: 600; font-size: .88rem; padding: 0 6px;
 pre.out { border-radius: var(--radius-sm); }
 pre.cmd { border: 1px solid var(--line); }
 h2 { font-size: .92rem; font-weight: 600; letter-spacing: -.005em; }
+
+/* Panel data bergaya studio: bilah alat (judul + jumlah, cari, filter, aksi utama) di atas tabel, penomoran halaman di bawah. */
+.datacard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-1); min-width: 0; }
+.databar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.databar h1 { font-size: .95rem; margin-right: 6px; }
+.databar .count { font-family: var(--font-mono); font-size: .72rem; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-2); }
+.databar select.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.searchbox { position: relative; display: flex; align-items: center; flex: 0 1 300px; min-width: 180px; }
+.searchbox svg { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.searchbox input { width: 100%; padding-left: 30px; }
+.datacard .tbl-wrap { border: 0; border-radius: 0; box-shadow: none; }
+.datacard .tbl td { vertical-align: middle; }
+.datacard .pager { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--sunken); border-radius: 0 0 var(--radius) var(--radius); }
+.datacard > .empty { padding: 32px 12px; }
+.act-col { width: 1%; white-space: nowrap; }
+.acts { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+a.icon-btn, button.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink-2); box-shadow: none; }
+a.icon-btn:hover, button.icon-btn:hover { background: var(--panel-2); color: var(--accent); }
+.menu-list button { box-shadow: none; white-space: nowrap; }
+@media (max-width: 800px) { .searchbox { flex-basis: 100%; } .databar select { flex: 1 1 0; } .datacard { background: none; border: 0; box-shadow: none; } .databar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; } .acts { justify-content: flex-start; } }

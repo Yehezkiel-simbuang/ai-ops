@@ -6,7 +6,7 @@ import { Async } from '@/components/ui/Async';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Empty, Note, PageHead, Tile, Tiles } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconPlus, IconTimer } from '@/components/icons';
 import { MaintenanceGrid } from './InventoryGrids';
 import { TaskForm, TemplatePicker } from './MaintenanceList';
@@ -20,8 +20,9 @@ export function NewTaskAnywhere({ open, onClose }: { open: boolean; onClose: () 
     <Modal open={open} onClose={onClose}>
       {!serverId ? <Empty>Belum ada server. Tambahkan server dulu di halaman Server.</Empty> : (
         <>
+          <ModalTitle><IconTimer size={16} aria-hidden />Tugas pemeliharaan baru</ModalTitle>
           <Field label="Untuk server"><select value={serverId} onChange={(e) => setPicked(e.target.value)} aria-label="Untuk server">{list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-          <TaskForm key={serverId} serverId={serverId} onClose={onClose} />
+          <TaskForm key={serverId} serverId={serverId} onClose={onClose} bare />
           <TemplatePicker serverId={serverId} />
         </>
       )}

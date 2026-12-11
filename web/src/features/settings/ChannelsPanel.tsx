@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
 import { Field } from '@/components/ui/Field';
 import { Empty, Item, List, Note, Section } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconBell, IconClose, IconPlus, IconSend, IconTrash } from '@/components/icons';
 import { del, post, put } from '@/lib/api';
 import { dateTime } from '@/lib/format';
@@ -42,7 +42,7 @@ function NewChannelForm({ onDone }: { onDone: () => void }) {
   const changeType = (t: ChannelType) => { setType(t); setConfig(defaultConfig(t)); };
   return (
     <div className="form">
-      <h3>Tambah kanal</h3>
+      <ModalTitle>Tambah kanal</ModalTitle>
       <Field label="Jenis"><select aria-label="Jenis kanal" value={type} onChange={(e) => changeType(e.target.value as ChannelType)}>{Object.entries(CHANNEL_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
       <Field label="Nama"><input placeholder="nama kanal" value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <div className="form">{info.fields.map((f) => (
@@ -50,7 +50,7 @@ function NewChannelForm({ onDone }: { onDone: () => void }) {
       ))}</div>
       <p className="lbl">{info.hint}</p>
       <Field label="Kirim mulai tingkat"><select value={level} onChange={(e) => setLevel(e.target.value as NotifyLevel)}>{LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-      <div className="row"><Button primary icon={IconPlus} onClick={() => add.mutateAsync()}>Tambah kanal</Button><Button icon={IconClose} onClick={onDone}>Batal</Button></div>
+      <div className="row actions"><Button primary icon={IconPlus} onClick={() => add.mutateAsync()}>Tambah kanal</Button><Button icon={IconClose} onClick={onDone}>Batal</Button></div>
     </div>
   );
 }

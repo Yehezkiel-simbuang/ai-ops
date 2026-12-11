@@ -6,7 +6,7 @@ import { Async } from '@/components/ui/Async';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { ChangePasswordForm } from '@/features/auth/ChangePassword';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { Note, PageHead, Section, Tabs } from '@/components/ui/Layout';
 import { IconCpu, IconHistory, IconLock, IconNetwork, IconScale, IconShield, IconSliders } from '@/components/icons';
 import { post } from '@/lib/api';
@@ -36,7 +36,7 @@ function Account() {
     <Section title="Akun" icon={IconLock}>
       <div className="row"><Button icon={IconLock} onClick={() => setOpen(true)}>Ganti password</Button></div>
       <div className="lbl" style={{ marginTop: 8 }}>Setelah diganti, semua sesi masuk dicabut dan Anda perlu masuk lagi.</div>
-      <Modal open={open} onClose={() => setOpen(false)}><h2><IconLock size={16} aria-hidden />Ganti password</h2><ChangePasswordForm onCancel={() => setOpen(false)} /></Modal>
+      <Modal open={open} onClose={() => setOpen(false)}><ModalTitle><IconLock size={16} aria-hidden />Ganti password</ModalTitle><ChangePasswordForm onCancel={() => setOpen(false)} /></Modal>
     </Section>
   );
 }

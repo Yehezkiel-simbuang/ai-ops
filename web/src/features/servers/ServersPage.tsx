@@ -7,14 +7,14 @@ import { useDialogs } from '@/components/dialogs/DialogProvider';
 import { ServerStatusBadge } from '@/components/StatusBadges';
 import { Async } from '@/components/ui/Async';
 import { Badge } from '@/components/ui/Badge';
-import { Button, LinkButton } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Menu } from '@/components/ui/Menu';
 import { Field, useForm } from '@/components/ui/Field';
 import { AgentFleet } from '@/features/agent/AgentFleet';
 import { DataGrid, type Column } from '@/components/ui/DataGrid';
-import { Empty, Hint, PageHead } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
-import { IconBolt, IconBook, IconCheck, IconClose, IconCpu, IconFolder, IconKey, IconPlus, IconPulse, IconRefresh, IconServer, IconTrash, IconWrench } from '@/components/icons';
+import { Empty, Hint } from '@/components/ui/Layout';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
+import { IconBolt, IconBook, IconCheck, IconClose, IconCpu, IconFolder, IconKey, IconPlus, IconRefresh, IconSearch, IconTrash, IconWrench } from '@/components/icons';
 import { del, post, put } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { toast } from '@/lib/toast';
@@ -51,7 +51,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
   const keyPlaceholder = editing?.has_ssh_key ? '(kunci tersimpan terenkripsi; tempel kunci baru untuk menggantinya)' : '-----BEGIN OPENSSH PRIVATE KEY-----';
   return (
     <form className="form" autoComplete="off" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <h2><IconPlus size={16} aria-hidden />{editing ? `Ubah ${editing.name}` : 'Tambah server'}</h2>
+      <ModalTitle><IconPlus size={16} aria-hidden />{editing ? `Ubah ${editing.name}` : 'Tambah server'}</ModalTitle>
       <div className="cols tight">
         <Field label="Nama"><input required maxLength={60} placeholder="srv-database" {...bind('name')} /></Field>
         <Field label="Host / IP"><input required className="mono" placeholder="10.0.0.5" {...bind('host')} /></Field>
@@ -95,7 +95,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
         <select {...bind('exec_via')}>{EXEC_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
       </Field>
       <Field label="Catatan untuk agen" hint="Mis. peran server, hal yang tidak boleh disentuh, jam sibuk."><textarea {...bind('notes')} /></Field>
-      <div className="row">
+      <div className="row actions">
         <button type="submit" className="primary" disabled={save.isPending || !hasKey} title={hasKey ? undefined : 'Isi kunci privat SSH, path berkas kunci, atau password'}><IconCheck size={16} aria-hidden />{generate ? 'Simpan dan buat kunci' : 'Simpan'}</button>
         <Button icon={IconClose} onClick={() => { reset(EMPTY); onDone(); }}>Batal</Button>
       </div>
@@ -103,7 +103,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
   );
 }
 
-/** Tombol aksi satu server. Yang sering dipakai (Monitor, Uji koneksi) tampil dengan teks; sisanya ikon dengan keterangan. */
+/** Aksi satu server, ringkas: ikon Uji koneksi yang sering dipakai, sisanya di menu titik tiga. */
 function ServerActions({ s, onEdit }: { s: Server; onEdit: (s: Server) => void }) {
   const { confirm, showText } = useDialogs(), navigate = useNavigate();
   const refresh = [['servers'], ['overview']];
@@ -121,13 +121,13 @@ function ServerActions({ s, onEdit }: { s: Server; onEdit: (s: Server) => void }
     invalidate: refresh, onSuccess: (r) => toast(r.ok ? `Pemeriksaan selesai${r.created.length ? `, ${r.created.length} peringatan baru` : ''}` : 'Server tidak terjangkau', !r.ok)
   });
   const remove = useAction(() => del(`/api/servers/${s.id}`), { invalidate: [...refresh, ['inventory']] });
+  const busy = test.isPending || check.isPending;
   return (
-    <div className="row" style={{ gap: 6 }}>
-      <LinkButton to={`/monitor/${s.id}`} icon={IconPulse}>Monitor</LinkButton>
-      <LinkButton to={`/agen/${s.id}`} icon={IconCpu}>Agen</LinkButton>
-      <Button icon={IconBolt} onClick={() => test.mutateAsync()}>Uji koneksi</Button>
-      <Button icon={IconRefresh} title="Periksa sekarang" onClick={() => check.mutateAsync()}>Periksa</Button>
+    <div className="acts">
+      <button type="button" className="icon-btn" aria-label="Uji koneksi" title="Uji koneksi" disabled={busy} onClick={() => test.mutateAsync()}>{busy ? <IconRefresh size={15} className="spin" aria-hidden /> : <IconBolt size={15} aria-hidden />}</button>
       <Menu label={`Aksi lain ${s.name}`} items={[
+        { label: 'Periksa sekarang', icon: IconRefresh, onSelect: () => check.mutateAsync() },
+        { label: 'Agen', icon: IconCpu, onSelect: () => navigate(`/agen/${s.id}`) },
         { label: 'Kunci publik', icon: IconKey, hidden: !s.ssh_pub, onSelect: () => showText(`Pasang kunci publik: ${s.name}`, installHelp(s.username), installCommand(s.ssh_pub!, s.username)) },
         { label: 'Ubah', icon: IconWrench, onSelect: () => onEdit(s) },
         { label: 'Hapus', icon: IconTrash, danger: true, onSelect: async () => { if (await confirm(`Hapus server ${s.name} beserta metrik dan peringatannya?`, 'Hapus')) await remove.mutateAsync(); } }
@@ -136,31 +136,50 @@ function ServerActions({ s, onEdit }: { s: Server; onEdit: (s: Server) => void }
   );
 }
 
+/** "Linux 6.8.0-106-generic x86_64 | Ubuntu 24.04.4 LTS | cpu=2 | ram_mb=3915 | up ..." diringkas jadi nama sistem + baris kecil. Bentuk lain ditampilkan apa adanya. */
+export function systemSummary(info: string): { name: string; detail: string } {
+  const parts = info.split('|').map((p) => p.trim()), kernel = /^Linux\s+(\S+)/.exec(parts[0] ?? '')?.[1];
+  if (!kernel || !parts[1]) return { name: info || '-', detail: '' };
+  const cpu = /\bcpu=(\d+)/.exec(info)?.[1], ram = /\bram_mb=(\d+)/.exec(info)?.[1];
+  return { name: parts[1], detail: [kernel, cpu && `${cpu} CPU`, ram && `${(Number(ram) / 1024).toFixed(1).replace('.', ',')} GB`].filter(Boolean).join(' · ') };
+}
+
 const STATUS_RANK: Record<string, number> = { 'tidak terjangkau': 0, peringatan: 1, belum: 2, ok: 3 };
+const STATUS_OPTIONS: Array<[string, string]> = [['', 'Semua status'], ['tidak terjangkau', 'Tidak terjangkau'], ['peringatan', 'Peringatan'], ['ok', 'Sehat'], ['belum', 'Belum diperiksa']];
 
 export function ServersPage() {
-  const query = useQuery(q.servers()), [search, setSearch] = useState('');
+  const query = useQuery(q.servers()), [search, setSearch] = useState(''), [status, setStatus] = useState(''), [kind, setKind] = useState('');
   const [dialog, setDialog] = useState<'baru' | Server | null>(null);   // null = tertutup, 'baru' = server baru, Server = ubah
-  const close = () => setDialog(null), needle = search.trim().toLowerCase();
+  const close = () => setDialog(null), needle = search.trim().toLowerCase(), filtered = !!(needle || status || kind);
+  const match = (s: Server) => (!needle || `${s.name} ${s.host} ${s.username} ${s.os_info}`.toLowerCase().includes(needle))
+    && (!status || s.last_status === status) && (!kind || s.playground === (kind === 'playground'));
+  const total = query.data?.length ?? 0, shown = query.data?.filter(match).length ?? 0;
   const columns = (onEdit: (s: Server) => void): Array<Column<Server>> => [
     { id: 'name', header: 'Server', sort: (s) => s.name, cell: (s) => <><b>{s.name}</b> {s.playground && <Badge tone="acc">playground</Badge>}<div className="lbl mono">{s.username}@{s.host}:{s.port}</div></> },
-    { id: 'status', header: 'Status', sort: (s) => STATUS_RANK[s.last_status] ?? 2, cell: (s) => <><ServerStatusBadge status={s.last_status} /><div className="lbl">{s.last_seen ? `terakhir terlihat ${ago(s.last_seen)}` : 'belum pernah terlihat'}</div></> },
-    { id: 'os', header: 'Sistem', sort: (s) => s.os_info, cell: (s) => <span className="lbl">{s.os_info || '-'}</span> },
+    { id: 'status', header: 'Status', sort: (s) => STATUS_RANK[s.last_status] ?? 2, cell: (s) => <><ServerStatusBadge status={s.last_status} /><div className="lbl">{s.last_seen ? `terakhir terlihat ${ago(s.last_seen)}` : 'belum pernah terlihat'}</div>{s.agent_down && <Badge tone="warn" to={`/agen/${s.id}`}>agen mati</Badge>}</> },
+    { id: 'os', header: 'Sistem', sort: (s) => systemSummary(s.os_info).name, cell: (s) => { const o = systemSummary(s.os_info); return <span title={s.os_info}>{o.name}{o.detail && <div className="lbl mono">{o.detail}</div>}</span>; } },
     { id: 'key', header: 'Akses', sort: (s) => (s.has_ssh_key ? 'kunci tersimpan' : s.key_path || 'tanpa kunci'), cell: (s) => <span className="lbl">{s.has_ssh_key ? 'kunci tersimpan' : s.key_path ? `kunci: ${s.key_path}` : 'tanpa kunci (ssh bawaan)'}</span> },
-    { id: 'act', header: 'Aksi', cell: (s) => <ServerActions s={s} onEdit={onEdit} /> }
+    { id: 'act', header: 'Aksi', className: 'act-col', cell: (s) => <ServerActions s={s} onEdit={onEdit} /> }
   ];
   return (
     <>
-      <PageHead title="Server" icon={IconServer}><Button primary icon={IconPlus} onClick={() => setDialog('baru')}>Tambah server</Button></PageHead>
-      <Async query={query}>{(servers) => servers.length ? (
-        <>
-          <AgentFleet />
-          {servers.length > 5 && <div className="row" style={{ marginBottom: 8 }}><input type="search" aria-label="Cari server" placeholder="Cari nama atau alamat..." style={{ maxWidth: 360, width: '100%' }} value={search} onChange={(e) => setSearch(e.target.value)} /></div>}
-          <DataGrid label="Daftar server" rows={servers.filter((s) => !needle || `${s.name} ${s.host} ${s.username}`.toLowerCase().includes(needle))} columns={columns(setDialog)} rowKey={(s) => s.id}
-            storageKey="aiops.server.size" defaultSort={{ id: 'status', dir: 'asc' }} resetKey={needle} empty="Tidak ada server yang cocok dengan pencarian." />
-        </>
-      ) : <Empty>Belum ada server. Tekan "Tambah server" di kanan atas. Belum punya kunci SSH? Buka <Link to="/panduan?bagian=kunci">panduan menambah server</Link>.</Empty>}
-      </Async>
+      {total > 0 && <div style={{ marginBottom: 16 }}><AgentFleet /></div>}
+      <div className="datacard">
+        <div className="databar">
+          <h1>Server{query.data && <span className="count">{filtered ? `${shown}/${total}` : total}</span>}</h1>
+          <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label="Cari server" placeholder="Cari nama, alamat, atau sistem..." value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+          <select aria-label="Filter status" className={status ? 'on' : ''} value={status} onChange={(e) => setStatus(e.target.value)}>{STATUS_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
+          <select aria-label="Filter jenis" className={kind ? 'on' : ''} value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Semua jenis</option><option value="playground">Playground</option><option value="produksi">Bukan playground</option></select>
+          {filtered && <Button icon={IconClose} onClick={() => { setSearch(''); setStatus(''); setKind(''); }}>Reset</Button>}
+          <div className="grow" />
+          <Button primary icon={IconPlus} onClick={() => setDialog('baru')}>Tambah server</Button>
+        </div>
+        <Async query={query}>{(servers) => servers.length ? (
+          <DataGrid label="Daftar server" rows={servers.filter(match)} columns={columns(setDialog)} rowKey={(s) => s.id}
+            storageKey="aiops.server.size" defaultSort={{ id: 'status', dir: 'asc' }} resetKey={`${needle}|${status}|${kind}`} empty="Tidak ada server yang cocok dengan pencarian atau filter." />
+        ) : <Empty>Belum ada server. Tekan "Tambah server" di kanan atas. Belum punya kunci SSH? Buka <Link to="/panduan?bagian=kunci">panduan menambah server</Link>.</Empty>}
+        </Async>
+      </div>
       <Modal open={dialog !== null} onClose={close}>
         <ServerForm key={dialog === 'baru' || dialog === null ? 'baru' : dialog.id} editing={dialog === 'baru' || dialog === null ? null : dialog} onDone={close} />
       </Modal>

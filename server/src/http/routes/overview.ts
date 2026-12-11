@@ -1,6 +1,7 @@
 // Ringkasan beranda: server, persetujuan menunggu, insiden terbuka, pemeliharaan, pemakaian token.
 import { Router } from 'express';
 import { db } from '../../context.js';
+import * as Feed from '../../cve-feed.js';
 import * as Incidents from '../../incidents.js';
 import * as Maint from '../../maintenance.js';
 import * as Monitor from '../../monitor.js';
@@ -19,6 +20,7 @@ async function overview() {
     servers, pending, incidents: incidents.slice(0, 6), recsWaiting,
     maintenance: { overdue: overdue.length, soon: (await Maint.list({ scope: 'soon' })).length, top: (overdue as unknown as Array<Record<string, unknown>>).slice(0, 3).map((t) => ({ title: String(t.title), server_name: (t.server_name as string | null) ?? null })) },
     playgroundFailed: (await db().one<{ c: number }>("SELECT COUNT(*)::int AS c FROM playground_deploys WHERE status='failed'"))!.c,
+    cveServers: await Feed.countNeeding(),
     rotationDue: (await Vault.list(null)).filter((c) => c.rotation_overdue).length,
     runs: (await Store.runs()).slice(0, 5), usage: (await Store.summary(7)).total, alerts: (await Monitor.alerts(null, true)).filter((a) => (a as { level?: string }).level !== 'info').slice(0, 8),
     setupReady: !!(await Store.getRole('setup')), monitorReady: !!(await Store.getRole('monitor'))

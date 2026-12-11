@@ -73,8 +73,18 @@ main { padding: 24px 32px 64px; min-width: 0; max-width: 1520px; width: 100%; }
 .toast { position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: var(--radius); font-size: .86rem; max-width: min(420px, calc(100vw - 32px)); z-index: 40; box-shadow: var(--shadow-2); }
 .toast.bad { background: var(--bad); color: #fff; }
 
-dialog.dlg { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); padding: 20px; width: min(560px, 94vw); max-height: 90vh; overflow: auto; box-shadow: var(--shadow-2); }
+/* Modal: header diam di atas, hanya isinya yang bergulir (batang gulir tidak naik ke header). */
+dialog.dlg { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); padding: 0; width: min(560px, 94vw); max-height: 90vh; overflow: hidden; box-shadow: var(--shadow-2); }
+dialog.dlg[open] { display: flex; flex-direction: column; }
 dialog.dlg::backdrop { background: rgba(18, 21, 26, .45); }
+.dlg-head { order: -1; flex: none; display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 20px; border-bottom: 1px solid var(--line); }
+.dlg-title { flex: 1 1 auto; min-width: 0; }
+.dlg-title h2 { margin: 0; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.dlg-title h2 svg { color: var(--accent); }
+.dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 20px; }
+/* tombol simpan/batal di kanan, yang utama paling ujung (urutan fokus tetap: utama dulu) */
+.row.actions { flex-direction: row-reverse; margin-top: 4px; }
+.dlg-body > .panel { border: 0; box-shadow: none; background: none; padding: 0; margin: 0 !important; }
 
 /* halaman masuk: panel merek di kiri berlatar kisi, formulir di kanan */
 .login-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: var(--panel); }

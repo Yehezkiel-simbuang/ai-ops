@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { DataGrid, type Column } from '@/components/ui/DataGrid';
 import { Fold } from '@/components/ui/Fold';
 import { Hint } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconInfo, IconTimer } from '@/components/icons';
 import { post } from '@/lib/api';
 import { RANK } from '@/lib/levels';
@@ -48,7 +48,7 @@ function PatchDetailView({ id, d, onClose }: { id: number; d: PatchDetail; onClo
   const canPlan = d.supported && d.total > 0, busy = d.plan?.status === 'approved' || d.plan?.status === 'executing';
   return (
     <div>
-      <h2>Pembaruan {d.name}</h2>
+      <ModalTitle>Pembaruan {d.name}</ModalTitle>
       <p className="lbl">{d.os || 'OS tidak terbaca'} | {d.total} paket akan naik{d.matched_at ? ` | kerentanan dicocokkan ${ago(d.matched_at)}` : ''}</p>
       {d.patched_at && (
         <Hint icon={IconTimer}><span>Patch diterapkan {ago(d.patched_at)}, tetapi daftar ini dari laporan agen {ago(d.reported)}, jadi belum mencerminkannya. Agen melapor tiap 6 jam; tekan Minta laporan ulang untuk memperbarui sekarang.</span></Hint>
@@ -75,7 +75,7 @@ function PatchDetailView({ id, d, onClose }: { id: number; d: PatchDetail; onClo
         </table></div>
       )}
       <p className="lbl" style={{ marginTop: 8 }}>Sumber: OSV.dev (kerentanan yang menimpa versi terpasang tetapi tidak versi baru) dan CISA KEV (sedang dieksploitasi). Ini daftar pembaruan, bukan jaminan bahwa tidak ada kerentanan lain.</p>
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="row actions" style={{ marginTop: 12 }}>
         {canPlan && <Button primary disabled={!pick.size || make.isPending || busy} onClick={() => make.mutateAsync()}>{make.isPending ? 'Menyusun...' : `Siapkan rencana patch (${pick.size} paket)`}</Button>}
         <Button disabled={refresh.isPending} onClick={() => refresh.mutateAsync()}>Minta laporan ulang</Button>
         <Button onClick={onClose}>Tutup</Button>

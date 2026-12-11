@@ -345,6 +345,13 @@ describe('kondisi server tanpa pemantauan berkala', () => {
     await h.db.exec("INSERT INTO alerts(server_id,ts,level,key,title) VALUES($1,$2,'major','k:major','sedang')", [id, Date.now()]); expect(await status()).toBe('peringatan'); expect(await overviewStatus()).toBe('peringatan');
     await h.db.exec("UPDATE agents SET online=false WHERE server_id=$1", [id]); expect(await status()).toBe('tidak terjangkau');
     expect(((await h.call('GET', `/api/servers/${id}/monitor`)).json.server as { last_status: string }).last_status).toBe('tidak terjangkau');   // halaman Monitor memakai kondisi yang sama
+    // agen mati tetapi SSH berhasil sesudahnya: hasil SSH yang dipakai, dengan penanda agen mati
+    await h.db.exec('UPDATE agents SET last_seen=$1 WHERE server_id=$2', [Date.now() - 864e5, id]);
+    await h.db.exec("UPDATE servers SET last_seen=$1, last_status='ok' WHERE id=$2", [Date.now(), id]);
+    expect(await status()).toBe('peringatan');   // masih ada Major terbuka
+    await h.db.exec('UPDATE alerts SET resolved=true WHERE server_id=$1', [id]); expect(await status()).toBe('ok');
+    expect((await h.call('GET', '/api/servers')).json.find((x: { id: number }) => x.id === id).agent_down).toBe(true);
+    await h.db.exec("UPDATE servers SET last_status='tidak terjangkau' WHERE id=$1", [id]); expect(await status()).toBe('tidak terjangkau');   // pemeriksaan SSH terakhir gagal
   });
 });
 

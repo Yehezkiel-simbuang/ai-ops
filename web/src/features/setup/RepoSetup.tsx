@@ -10,6 +10,7 @@ import { Field } from '@/components/ui/Field';
 import { Hint } from '@/components/ui/Layout';
 import { IconClose, IconKey, IconLock, IconPlus, IconSearch, IconTrash } from '@/components/icons';
 import { post } from '@/lib/api';
+import { ModalTitle } from '@/components/ui/Modal';
 
 const METHOD: Record<RepoMethod, string> = { native: 'Langsung di server (tanpa Docker)', compose: 'Docker Compose milik repositori', docker: 'Docker (Dockerfile milik repositori)' };
 type Ready = Extract<RepoAnalysis, { state: 'ready' }>;
@@ -66,7 +67,7 @@ function Plan({ a, servers, onClose, onForget }: { a: Ready; servers: Server[]; 
           <option value="all">Sampai aplikasi jalan lewat Nginx dan HTTPS</option><option value="ready">Sampai aplikasi siap saja (tanpa Nginx dan HTTPS)</option></select></Field>
       </section>
 
-      <div className="row">
+      <div className="row actions">
         <button type="button" className="primary" disabled={create.isPending || !servers.length} onClick={() => create.mutate()}><IconPlus size={16} aria-hidden />Buat proses</button>
         <Button icon={IconClose} onClick={onClose}>Batal</Button>
       </div>
@@ -84,7 +85,7 @@ export function RepoSetupForm({ servers, onClose }: { servers: Server[]; onClose
   const forget = useAction(() => post('/api/repo/forget', { url: url.trim() }), { success: 'Token dihapus', onSuccess: () => setA(null) });
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); if (url.trim()) check.mutate(); }}>
-      <h2><IconSearch size={16} aria-hidden />Setup dari GitHub</h2>
+      <ModalTitle><IconSearch size={16} aria-hidden />Setup dari GitHub</ModalTitle>
       <Hint icon={IconKey}><span>Tempel link repositori. AI Ops memeriksanya (hanya baca), menentukan jenis proyek dan apa yang perlu dipasang, lalu Anda tinjau sebelum apa pun dibuat. Repositori privat butuh token baca-saja.</span></Hint>
       <div className="cols tight">
         <Field label="Link repositori"><input aria-label="Link repositori" className="mono" placeholder="https://github.com/pemilik/repositori" value={url} onChange={(e) => { setUrl(e.target.value); setA(null); }} /></Field>
@@ -97,7 +98,7 @@ export function RepoSetupForm({ servers, onClose }: { servers: Server[]; onClose
         </div>
       )}
       {(!a || a.state === 'needs_token') && (
-        <div className="row">
+        <div className="row actions">
           <button type="submit" className="primary" disabled={check.isPending || !url.trim() || (a?.state === 'needs_token' && !token.trim())}><IconSearch size={16} aria-hidden />{check.isPending ? 'Memeriksa...' : 'Periksa repositori'}</button>
           <Button icon={IconClose} onClick={onClose}>Batal</Button>
         </div>

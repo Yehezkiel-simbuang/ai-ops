@@ -10,7 +10,7 @@ import {
   IconChart, IconFlame, IconFlask, IconBook, IconLearn, IconCloud, IconScale, IconGauge, IconGlobe, IconHome, IconLayers, IconLock, IconMenu, IconPulse, IconServer, IconShield, IconSliders, IconSpark, IconSun, IconMoon, IconTimer, IconWrench, IconClose, IconChevronDown, type IconType
 } from '@/components/icons';
 
-interface NavItem { to: string; label: string; icon: IconType; badge?: 'pending' | 'incidents' | 'alerts' | 'setup' | 'servers' | 'inventory' | 'maintenance' | 'playground' }
+interface NavItem { to: string; label: string; icon: IconType; badge?: 'pending' | 'incidents' | 'alerts' | 'setup' | 'servers' | 'inventory' | 'maintenance' | 'playground' | 'cve' }
 interface NavGroup { title: string; icon: IconType; items: NavItem[] }
 
 /** Menu dikelompokkan menurut tujuan: yang dilihat tiap hari di atas, yang jarang dipakai di bawah. */
@@ -25,7 +25,7 @@ const GROUPS: NavGroup[] = [
   { title: 'Kelola', icon: IconWrench, items: [
     { to: '/pemeliharaan', label: 'Pemeliharaan', icon: IconTimer, badge: 'maintenance' },
     { to: '/inventaris', label: 'Inventaris', icon: IconLayers, badge: 'inventory' },
-    { to: '/cve', label: 'Cek CVE', icon: IconShield },
+    { to: '/cve', label: 'Cek CVE', icon: IconShield, badge: 'cve' },
     { to: '/chat', label: 'Chat', icon: IconSpark },
     { to: '/setup', label: 'Setup', icon: IconWrench, badge: 'setup' },
     { to: '/standar', label: 'Standar', icon: IconScale }
@@ -73,8 +73,9 @@ export function AppShell() {
     servers: overview?.servers.filter((s) => s.status === 'tidak terjangkau').length ?? 0,   // server yang tak terjangkau
     maintenance: overview?.maintenance.overdue ?? 0,   // tugas pemeliharaan yang terlambat
     inventory: overview?.rotationDue ?? 0,   // kredensial lewat jadwal rotasi
-    playground: overview?.playgroundFailed ?? 0 };
-  const attention = counts.pending + counts.incidents + counts.alerts + stuck + counts.servers + counts.maintenance + counts.inventory + counts.playground;
+    playground: overview?.playgroundFailed ?? 0,
+    cve: overview?.cveServers ?? 0 };   // server yang perlu di-patch menurut pemberitahuan Ubuntu terbaru
+  const attention = counts.pending + counts.incidents + counts.alerts + stuck + counts.servers + counts.maintenance + counts.inventory + counts.playground + counts.cve;
   useApprovalAlert(attention);   // judul tab dan notifikasi browser mengikuti semua yang butuh perhatian, bukan hanya Setup
 
   useEffect(() => { setOpen(false); }, [pathname]);   // pindah halaman menutup menu

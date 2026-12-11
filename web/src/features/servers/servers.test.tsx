@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi, renderWithProviders } from '@/test/utils';
 import { installCommand } from './pubkey';
-import { ServersPage } from './ServersPage';
+import { ServersPage, systemSummary } from './ServersPage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -145,14 +145,16 @@ describe('perintah pasang kunci publik', () => {
 
 describe('ServersPage: tabel', () => {
   const rows = (name = 'Daftar server') => within(screen.getByRole('table', { name })).getAllByRole('row').slice(1);
-  it('server bermasalah di atas; pencarian baru muncul bila lebih dari 5 server dan menyaring nama atau alamat', async () => {
+  it('server bermasalah di atas; bisa disaring menurut status dan jenis, lalu direset', async () => {
     const list = [server({ id: 1, name: 'a-sehat' }), server({ id: 2, name: 'b-turun', last_status: 'tidak terjangkau' }), server({ id: 3, name: 'c-warn', last_status: 'peringatan' })];
     mockApi({ 'GET /api/servers': { body: list } });
     renderWithProviders(<ServersPage />);
     await screen.findByRole('table', { name: 'Daftar server' }); expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('b-turun'), expect.stringContaining('c-warn'), expect.stringContaining('a-sehat')]);
-    expect(screen.queryByLabelText('Cari server')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Filter status'), 'peringatan'); expect(rows()).toHaveLength(1); expect(rows()[0]).toHaveTextContent('c-warn');
+    await userEvent.selectOptions(screen.getByLabelText('Filter jenis'), 'playground'); expect(screen.getByText(/Tidak ada server yang cocok/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' })); expect(rows()).toHaveLength(3);
   });
-  it('dengan banyak server: pencarian mempersempit tabel', async () => {
+  it('pencarian mempersempit tabel', async () => {
     mockApi({ 'GET /api/servers': { body: Array.from({ length: 7 }, (_, i) => server({ id: i + 1, name: `srv-${i + 1}`, host: `10.0.0.${i + 1}` })) } });
     renderWithProviders(<ServersPage />);
     await userEvent.type(await screen.findByLabelText('Cari server'), 'srv-3'); expect(rows()).toHaveLength(1); expect(rows()[0]).toHaveTextContent('srv-3');
@@ -166,5 +168,12 @@ describe('ServersPage: tanpa pemantauan berkala', () => {
     expect(await screen.findByText(/terakhir terlihat 2 mnt lalu/)).toBeInTheDocument(); expect(screen.getByText('belum pernah terlihat')).toBeInTheDocument(); expect(screen.queryByText(/dipantau tiap|monitoring mati/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Tambah server' }));
     expect(await screen.findByPlaceholderText('srv-database')).toBeInTheDocument(); expect(screen.queryByText(/Aktifkan monitoring berkala/)).not.toBeInTheDocument(); expect(screen.queryByText('Interval (detik)')).not.toBeInTheDocument();
+  });
+});
+
+describe('ringkasan sistem', () => {
+  it('memadatkan baris Uji koneksi; bentuk lain apa adanya', () => {
+    expect(systemSummary('Linux 6.8.0-106-generic x86_64 | Ubuntu 24.04.4 LTS | cpu=2 | ram_mb=3915 | up 1 day')).toEqual({ name: 'Ubuntu 24.04.4 LTS', detail: '6.8.0-106-generic · 2 CPU · 3,8 GB' });
+    expect(systemSummary('')).toEqual({ name: '-', detail: '' }); expect(systemSummary('Windows Server')).toEqual({ name: 'Windows Server', detail: '' });
   });
 });

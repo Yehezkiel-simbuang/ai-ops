@@ -9,7 +9,7 @@ import { Async } from '@/components/ui/Async';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Hint, Item, List, Note, PageHead } from '@/components/ui/Layout';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconClose, IconCloud, IconGauge, IconInfo, IconList, IconPlay, IconPlus, IconTrash, IconWrench } from '@/components/icons';
 import { del, get, post } from '@/lib/api';
 import type { PlaygroundDeploy, PlaygroundStatus } from './types';
@@ -43,10 +43,10 @@ function LogsDialog({ d, onClose }: { d: PlaygroundDeploy; onClose: () => void }
   const text = d.status === 'running' ? (live.data?.text ?? 'Memuat...') : (d.log || 'Belum ada log.');
   return (
     <div className="form">
-      <h2><IconList size={16} aria-hidden />Log: {d.name}</h2>
+      <ModalTitle><IconList size={16} aria-hidden />Log: {d.name}</ModalTitle>
       <p className="lbl">{d.status === 'running' ? 'Log kontainer (200 baris terakhir, diperbarui tiap 5 detik).' : 'Keluaran pemasangan terakhir.'}</p>
       <pre className="out" tabIndex={0} style={{ maxHeight: 420, overflow: 'auto', fontSize: '.75rem', whiteSpace: 'pre-wrap' }}>{text}</pre>
-      <div className="row"><Button icon={IconClose} onClick={onClose}>Tutup</Button></div>
+      <div className="row actions"><Button icon={IconClose} onClick={onClose}>Tutup</Button></div>
     </div>
   );
 }
