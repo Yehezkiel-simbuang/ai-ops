@@ -340,7 +340,9 @@ describe('kondisi server tanpa pemantauan berkala', () => {
     const overviewStatus = async () => (await h.call('GET', '/api/overview')).json.servers.find((s: { id: number }) => s.id === id).status as string;
     expect(await status()).toBe('belum');   // tanpa agen dan tanpa pemeriksaan
     await h.call('POST', `/api/servers/${id}/agent`, {}); expect(await status()).toBe('belum');   // agen dibuat tetapi belum pernah terhubung
-    await h.db.exec("UPDATE agents SET last_seen=$1, online=true WHERE server_id=$2", [Date.now(), id]); expect(await status()).toBe('ok'); expect(await overviewStatus()).toBe('ok');
+    const row = async () => (await h.call('GET', '/api/servers')).json.find((s: { id: number }) => s.id === id);
+    expect((await row()).agent_pending).toBe(true); expect((await row()).agent_down).toBeUndefined();   // belum dipasang bukan mati
+    await h.db.exec("UPDATE agents SET last_seen=$1, online=true WHERE server_id=$2", [Date.now(), id]); expect(await status()).toBe('ok'); expect(await overviewStatus()).toBe('ok'); expect((await row()).agent_pending).toBeUndefined();
     await h.db.exec("INSERT INTO alerts(server_id,ts,level,key,title) VALUES($1,$2,'minor','k:minor','kecil')", [id, Date.now()]); expect(await status()).toBe('ok');   // Minor tidak membuat server bermasalah
     await h.db.exec("INSERT INTO alerts(server_id,ts,level,key,title) VALUES($1,$2,'major','k:major','sedang')", [id, Date.now()]); expect(await status()).toBe('peringatan'); expect(await overviewStatus()).toBe('peringatan');
     await h.db.exec("UPDATE agents SET online=false WHERE server_id=$1", [id]); expect(await status()).toBe('tidak terjangkau');

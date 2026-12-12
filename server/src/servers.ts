@@ -36,10 +36,11 @@ function cleanKey(k: string): string {
  *  jika tidak, dari pemeriksaan manual terakhir. Tanpa pemantauan berkala, agen adalah sumber kondisi yang sebenarnya. */
 async function withAgentState<T extends ServerRow | ReturnType<typeof publicView>>(rows: T[]): Promise<T[]> {
   if (!rows.length) return rows;
-  const agents = new Map((await db().query<{ server_id: number; online: boolean; last_seen: number }>('SELECT server_id, online, last_seen FROM agents WHERE last_seen IS NOT NULL')).map((r) => [Number(r.server_id), r]));
+  const all = (await db().query<{ server_id: number; online: boolean; last_seen: number | null }>('SELECT server_id, online, last_seen FROM agents')).map((r) => ({ ...r, server_id: Number(r.server_id) }));
+  const agents = new Map(all.filter((r) => r.last_seen !== null).map((r) => [r.server_id, r as { server_id: number; online: boolean; last_seen: number }])), pending = new Set(all.filter((r) => r.last_seen === null).map((r) => r.server_id));
   const urgent = new Set((await db().query<{ server_id: number }>("SELECT DISTINCT server_id FROM alerts WHERE NOT resolved AND level IN ('major','critical')")).map((r) => Number(r.server_id)));
   return rows.map((s) => {
-    const a = agents.get(s.id); if (!a) return s;
+    const a = agents.get(s.id); if (!a) return pending.has(s.id) ? { ...s, agent_pending: true } : s;
     const healthy = urgent.has(s.id) ? 'peringatan' : 'ok', ssh = Number(s.last_seen ?? 0), last_seen = Math.max(ssh, Number(a.last_seen));
     if (a.online) return { ...s, last_seen, last_status: healthy };
     // agen mati: bila SSH berhasil SETELAH agen diam, hasil SSH yang lebih baru yang dipakai (termasuk bila pemeriksaan SSH sesudahnya gagal)
