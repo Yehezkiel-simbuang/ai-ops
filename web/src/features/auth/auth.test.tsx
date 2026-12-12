@@ -22,7 +22,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('autentikasi', () => {
   it('tanpa sesi, halaman terlindungi mengarahkan ke formulir masuk', async () => {
     mockApi({ 'GET /api/me': { status: 401, body: { error: 'Belum masuk' } } });
-    renderApp('/inventaris');
+    renderApp('/server');
     expect(await screen.findByLabelText('Pengguna')).toBeInTheDocument();
     expect(screen.queryByText('Inventaris')).not.toBeInTheDocument();
   });

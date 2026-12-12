@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { q, useAction } from '@/api/queries';
 import type { ConnectionTest, ExecVia, Server, ServerInput } from '@/api/types';
 import { useDialogs } from '@/components/dialogs/DialogProvider';
@@ -12,7 +12,8 @@ import { Menu } from '@/components/ui/Menu';
 import { Field, useForm } from '@/components/ui/Field';
 import { AgentFleet } from '@/features/agent/AgentFleet';
 import { DataGrid, type Column } from '@/components/ui/DataGrid';
-import { Empty, Hint } from '@/components/ui/Layout';
+import { Empty, Hint, Tabs } from '@/components/ui/Layout';
+import { VaultTab } from '@/features/inventory/VaultTab';
 import { Modal, ModalTitle } from '@/components/ui/Modal';
 import { IconBolt, IconBook, IconCheck, IconClose, IconCpu, IconFolder, IconKey, IconPlus, IconRefresh, IconSearch, IconTrash, IconWrench } from '@/components/icons';
 import { del, post, put } from '@/lib/api';
@@ -42,7 +43,7 @@ function ServerForm({ editing, onDone }: { editing: Server | null; onDone: () =>
       return editing ? put(`/api/servers/${editing.id}`, body) : post('/api/servers', body);
     },
     {
-      success: 'Server disimpan', invalidate: [['servers'], ['overview'], ['inventory']],
+      success: 'Server disimpan', invalidate: [['servers'], ['overview']],
       onSuccess: (saved) => { reset(EMPTY); setGenerate(false); onDone(); const pub = (saved as { ssh_pub?: string } | undefined)?.ssh_pub; if (pub) showText('Pasang kunci publik di server', installHelp(String(values.username)), installCommand(pub, String(values.username))); }
     }
   );
@@ -120,7 +121,7 @@ function ServerActions({ s, onEdit }: { s: Server; onEdit: (s: Server) => void }
   const check = useAction(() => post<{ ok: boolean; created: unknown[] }>(`/api/servers/${s.id}/check`), {
     invalidate: refresh, onSuccess: (r) => toast(r.ok ? `Pemeriksaan selesai${r.created.length ? `, ${r.created.length} peringatan baru` : ''}` : 'Server tidak terjangkau', !r.ok)
   });
-  const remove = useAction(() => del(`/api/servers/${s.id}`), { invalidate: [...refresh, ['inventory']] });
+  const remove = useAction(() => del(`/api/servers/${s.id}`), { invalidate: refresh });
   const busy = test.isPending || check.isPending;
   return (
     <div className="acts">
@@ -128,6 +129,7 @@ function ServerActions({ s, onEdit }: { s: Server; onEdit: (s: Server) => void }
       <Menu label={`Aksi lain ${s.name}`} items={[
         { label: 'Periksa sekarang', icon: IconRefresh, onSelect: () => check.mutateAsync() },
         { label: 'Agen', icon: IconCpu, onSelect: () => navigate(`/agen/${s.id}`) },
+        { label: 'Kredensial', icon: IconKey, onSelect: () => navigate(`/server?tab=kredensial&q=${encodeURIComponent(s.name)}`) },
         { label: 'Kunci publik', icon: IconKey, hidden: !s.ssh_pub, onSelect: () => showText(`Pasang kunci publik: ${s.name}`, installHelp(s.username), installCommand(s.ssh_pub!, s.username)) },
         { label: 'Ubah', icon: IconWrench, onSelect: () => onEdit(s) },
         { label: 'Hapus', icon: IconTrash, danger: true, onSelect: async () => { if (await confirm(`Hapus server ${s.name} beserta metrik dan peringatannya?`, 'Hapus')) await remove.mutateAsync(); } }
@@ -147,7 +149,7 @@ export function systemSummary(info: string): { name: string; detail: string } {
 const STATUS_RANK: Record<string, number> = { 'tidak terjangkau': 0, peringatan: 1, belum: 2, ok: 3 };
 const STATUS_OPTIONS: Array<[string, string]> = [['', 'Semua status'], ['tidak terjangkau', 'Tidak terjangkau'], ['peringatan', 'Peringatan'], ['ok', 'Sehat'], ['belum', 'Belum diperiksa']];
 
-export function ServersPage() {
+function ServerList() {
   const query = useQuery(q.servers()), [search, setSearch] = useState(''), [status, setStatus] = useState(''), [kind, setKind] = useState('');
   const [dialog, setDialog] = useState<'baru' | Server | null>(null);   // null = tertutup, 'baru' = server baru, Server = ubah
   const close = () => setDialog(null), needle = search.trim().toLowerCase(), filtered = !!(needle || status || kind);
@@ -156,7 +158,7 @@ export function ServersPage() {
   const total = query.data?.length ?? 0, shown = query.data?.filter(match).length ?? 0;
   const columns = (onEdit: (s: Server) => void): Array<Column<Server>> => [
     { id: 'name', header: 'Server', sort: (s) => s.name, cell: (s) => <><b>{s.name}</b> {s.playground && <Badge tone="acc">playground</Badge>}<div className="lbl mono">{s.username}@{s.host}:{s.port}</div></> },
-    { id: 'status', header: 'Status', sort: (s) => STATUS_RANK[s.last_status] ?? 2, cell: (s) => <><ServerStatusBadge status={s.last_status} /><div className="lbl">{s.last_seen ? `terakhir terlihat ${ago(s.last_seen)}` : 'belum pernah terlihat'}</div>{s.agent_down && <Badge tone="warn" to={`/agen/${s.id}`}>agen mati</Badge>}</> },
+    { id: 'status', header: 'Status', sort: (s) => STATUS_RANK[s.last_status] ?? 2, cell: (s) => <><ServerStatusBadge status={s.last_status} /><div className="lbl">{s.last_seen ? `terakhir terlihat ${ago(s.last_seen)}` : 'belum pernah terlihat'}</div>{s.agent_down && <Badge tone="warn" to={`/agen/${s.id}`}>agen mati</Badge>}{s.agent_pending && <Badge tone="mute" to={`/agen/${s.id}`}>agen belum terpasang</Badge>}</> },
     { id: 'os', header: 'Sistem', sort: (s) => systemSummary(s.os_info).name, cell: (s) => { const o = systemSummary(s.os_info); return <span title={s.os_info}>{o.name}{o.detail && <div className="lbl mono">{o.detail}</div>}</span>; } },
     { id: 'key', header: 'Akses', sort: (s) => (s.has_ssh_key ? 'kunci tersimpan' : s.key_path || 'tanpa kunci'), cell: (s) => <span className="lbl">{s.has_ssh_key ? 'kunci tersimpan' : s.key_path ? `kunci: ${s.key_path}` : 'tanpa kunci (ssh bawaan)'}</span> },
     { id: 'act', header: 'Aksi', className: 'act-col', cell: (s) => <ServerActions s={s} onEdit={onEdit} /> }
@@ -183,7 +185,17 @@ export function ServersPage() {
       <Modal open={dialog !== null} onClose={close}>
         <ServerForm key={dialog === 'baru' || dialog === null ? 'baru' : dialog.id} editing={dialog === 'baru' || dialog === null ? null : dialog} onDone={close} />
       </Modal>
-      <p className="lbl" style={{ marginTop: 14 }}>Dokumentasi lengkap tiap server (fungsi, alamat, kredensial, pemeliharaan) ada di <Link to="/inventaris">Inventaris</Link>.</p>
+    </>
+  );
+}
+
+/** Halaman Server: daftar server, dan Vault kredensial (dengan pengingat rotasi) sebagai tab. */
+export function ServersPage() {
+  const [params, setParams] = useSearchParams(), tab = params.get('tab') === 'kredensial' ? 'kredensial' : 'server', rotation = useQuery(q.overview()).data?.rotationDue ?? 0;
+  return (
+    <>
+      <Tabs value={tab} onChange={(t) => setParams(t === 'server' ? {} : { tab: t })} tabs={[{ id: 'server', label: 'Server' }, { id: 'kredensial', label: rotation ? `Kredensial (${rotation} perlu diganti)` : 'Kredensial' }]} />
+      {tab === 'server' ? <ServerList /> : <VaultTab initialSearch={params.get('q') ?? ''} />}
     </>
   );
 }

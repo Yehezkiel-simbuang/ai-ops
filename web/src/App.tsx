@@ -9,8 +9,6 @@ import { RequireAuth } from '@/features/auth/RequireAuth';
 import { IncidentDetailPage } from '@/features/incidents/IncidentDetailPage';
 import { MaintenancePage } from '@/features/inventory/MaintenancePage';
 import { IncidentsPage } from '@/features/incidents/IncidentsPage';
-import { InventoryPage } from '@/features/inventory/InventoryPage';
-import { LabPage } from '@/features/lab/LabPage';
 import { LearnPage } from '@/features/learn/LearnPage';
 import { LoadTestDetailPage } from '@/features/loadtest/LoadTestDetailPage';
 import { GuidePage } from '@/features/guide/GuidePage';
@@ -22,7 +20,6 @@ import { PatchPlanPage } from '@/features/inventory/PatchPlanPage';
 import { PlaygroundEditorPage } from '@/features/playground/PlaygroundEditorPage';
 import { WebChecksPage } from '@/features/webchecks/WebChecksPage';
 import { LoadTestsPage } from '@/features/loadtest/LoadTestsPage';
-import { ServerDocPage } from '@/features/inventory/ServerDocPage';
 import { FleetPage } from '@/features/monitor/FleetPage';
 import { MonitorPage } from '@/features/monitor/MonitorPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
@@ -46,9 +43,7 @@ export function App() {
           <Route path="cve" element={<CvePage />} />
           <Route path="cve/:id" element={<CvePage />} />
           <Route path="pemeliharaan" element={<MaintenancePage />} />
-          <Route path="inventaris" element={<InventoryPage />} />
-          <Route path="inventaris/:id" element={<ServerDocPage />} />
-          <Route path="arsitektur" element={<LabPage />} />
+          <Route path="inventaris/*" element={<Navigate to="/server?tab=kredensial" replace />} />
           <Route path="panduan" element={<GuidePage />} />
           <Route path="belajar" element={<LearnPage />} />
 <Route path="standar" element={<StandardsPage />} />

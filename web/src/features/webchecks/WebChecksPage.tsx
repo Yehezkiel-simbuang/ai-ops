@@ -7,9 +7,11 @@ import { Async } from '@/components/ui/Async';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
-import { Empty, Item, List, Note, PageHead, Section } from '@/components/ui/Layout';
+import { DataGrid, type Column } from '@/components/ui/DataGrid';
+import { Empty } from '@/components/ui/Layout';
+import { Menu } from '@/components/ui/Menu';
 import { Modal, ModalTitle } from '@/components/ui/Modal';
-import { IconClose, IconGlobe, IconPause, IconPlay, IconPlus, IconRefresh, IconTrash } from '@/components/icons';
+import { IconClose, IconPause, IconPlay, IconPlus, IconRefresh, IconSearch, IconTrash } from '@/components/icons';
 import { del, patch, post } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { webQ } from './queries';
@@ -23,26 +25,40 @@ const URL_OK = /^https?:\/\/\S+$/;
 /** Sisa hari sertifikat; null bila tidak diketahui (http biasa). */
 export const certDays = (c: Pick<WebCheck, 'cert_expires'>, now = Date.now()): number | null => (c.cert_expires ? Math.floor((c.cert_expires - now) / 864e5) : null);
 
-function Row({ c }: { c: WebCheck }) {
-  const { confirm } = useDialogs(), invalidate = [['webchecks']], vercel = c.kind === 'vercel';
+/** Aksi satu layanan: Periksa (ikon) dan menu titik tiga untuk Jeda/Lanjutkan dan Hapus. */
+function RowActions({ c }: { c: WebCheck }) {
+  const { confirm } = useDialogs(), invalidate = [['webchecks']];
   const run = useAction(() => post(`/api/webchecks/${c.id}/run`), { invalidate });
   const toggle = useAction(() => patch(`/api/webchecks/${c.id}`, { enabled: !c.enabled }), { invalidate });
   const remove = useAction(() => del(`/api/webchecks/${c.id}`), { invalidate });
-  const [tone, label] = c.enabled ? STATUS[c.last_status] : (['mute', 'Dijeda'] as [Tone, string]), days = certDays(c);
   return (
-    <Item title={c.name} off={!c.enabled} sub={[
-      vercel ? `Vercel: ${c.url.replace(/^vercel:/, '')}` : c.url,
-      c.last_run ? `${c.last_title}${c.last_detail && c.last_status !== 'sehat' ? ` (${c.last_detail})` : ''} | diperiksa ${ago(c.last_run)}` : 'Menunggu pemeriksaan pertama',
-      c.uptime24h !== null ? `${vercel ? 'pemeriksaan sehat 24 jam' : 'uptime 24 jam'} ${c.uptime24h}%${vercel ? '' : ` | rata-rata ${c.avgMs24h ?? '-'} ms`} | ${c.samples24h} pemeriksaan` : '',
-      days !== null ? `sertifikat ${days < 0 ? 'kedaluwarsa' : `${days} hari lagi`}` : ''
-    ].filter(Boolean)}>
-      <Badge tone={tone}>{label}</Badge>
-      <Button icon={IconRefresh} aria-label={`Periksa ${c.name} sekarang`} onClick={() => run.mutateAsync()}>Periksa</Button>
-      <Button icon={c.enabled ? IconPause : IconPlay} aria-label={`${c.enabled ? 'Jeda' : 'Lanjutkan'} ${c.name}`} onClick={() => toggle.mutateAsync()} />
-      <Button icon={IconTrash} aria-label={`Hapus ${c.name}`} onClick={async () => { if (await confirm(`Hapus pemantauan "${c.name}" beserta riwayatnya?`, 'Hapus')) await remove.mutateAsync(); }} />
-    </Item>
+    <div className="acts">
+      <button type="button" className="icon-btn" aria-label={`Periksa ${c.name} sekarang`} title="Periksa sekarang" disabled={run.isPending} onClick={() => run.mutateAsync()}><IconRefresh size={15} className={run.isPending ? 'spin' : ''} aria-hidden /></button>
+      <Menu label={`Aksi lain ${c.name}`} items={[
+        { label: c.enabled ? 'Jeda' : 'Lanjutkan', icon: c.enabled ? IconPause : IconPlay, onSelect: () => toggle.mutateAsync() },
+        { label: 'Hapus', icon: IconTrash, danger: true, onSelect: async () => { if (await confirm(`Hapus pemantauan "${c.name}" beserta riwayatnya?`, 'Hapus')) await remove.mutateAsync(); } }
+      ]} />
+    </div>
   );
 }
+
+/** Status yang tampil: layanan yang dijeda dianggap "dijeda" apa pun hasil terakhirnya. */
+export const shownStatus = (c: Pick<WebCheck, 'enabled' | 'last_status'>): WebStatus | 'dijeda' => (c.enabled ? c.last_status : 'dijeda');
+const STATUS_RANK: Record<string, number> = { critical: 0, major: 1, minor: 2, belum: 3, sehat: 4, dijeda: 5 };
+const STATUS_OPTIONS: Array<[string, string]> = [['', 'Semua status'], ['critical', 'Critical'], ['major', 'Major'], ['minor', 'Minor'], ['sehat', 'Sehat'], ['belum', 'Belum diperiksa'], ['dijeda', 'Dijeda']];
+
+const columns: Array<Column<WebCheck>> = [
+  { id: 'name', header: 'Layanan', sort: (c) => c.name, cell: (c) => <><b>{c.name}</b><div className="lbl mono">{c.kind === 'vercel' ? `Vercel: ${c.url.replace(/^vercel:/, '')}` : c.url}</div></> },
+  { id: 'status', header: 'Status', sort: (c) => STATUS_RANK[shownStatus(c)] ?? 3, cell: (c) => {
+    const st = shownStatus(c), [tone, label] = st === 'dijeda' ? (['mute', 'Dijeda'] as [Tone, string]) : STATUS[st];
+    return <><Badge tone={tone}>{label}</Badge><div className="lbl">{c.last_run ? `${c.last_title}${c.last_detail && c.last_status !== 'sehat' ? ` (${c.last_detail})` : ''} | diperiksa ${ago(c.last_run)}` : 'Menunggu pemeriksaan pertama'}</div></>;
+  } },
+  { id: 'uptime', header: 'Uptime 24 jam', sort: (c) => c.uptime24h, cell: (c) => (c.uptime24h === null ? <span className="lbl">-</span> : (
+    <><b className="mono">{c.uptime24h}%</b><div className="lbl">{c.kind === 'vercel' ? '' : `rata-rata ${c.avgMs24h ?? '-'} ms | `}{c.samples24h} pemeriksaan</div></>
+  )) },
+  { id: 'cert', header: 'Sertifikat', sort: (c) => certDays(c), cell: (c) => { const d = certDays(c); return d === null ? <span className="lbl">-</span> : <Badge tone={d < 0 ? 'bad' : d < 14 ? 'warn' : 'ok'}>{d < 0 ? 'kedaluwarsa' : `${d} hari lagi`}</Badge>; } },
+  { id: 'act', header: 'Aksi', className: 'act-col', cell: (c) => <RowActions c={c} /> }
+];
 
 const INITIAL: NewWebCheck = { name: '', url: '', interval_s: 60, slow_ms: 2000, confirm: 2 };
 const INITIAL_VERCEL: VercelForm = { token: '', project: '', teamId: '' };
@@ -83,18 +99,28 @@ function NewForm({ onDone }: { onDone: () => void }) {
 }
 
 export function WebChecksPage() {
-  const query = useQuery(webQ.list()), [adding, setAdding] = useState(false);
+  const query = useQuery(webQ.list()), [adding, setAdding] = useState(false), [search, setSearch] = useState(''), [status, setStatus] = useState(''), [kind, setKind] = useState('');
+  const needle = search.trim().toLowerCase(), filtered = !!(needle || status || kind);
+  const match = (c: WebCheck) => (!needle || `${c.name} ${c.url}`.toLowerCase().includes(needle)) && (!status || shownStatus(c) === status) && (!kind || c.kind === kind);
+  const total = query.data?.length ?? 0, shown = query.data?.filter(match).length ?? 0;
   return (
     <>
-      <PageHead title="Layanan" icon={IconGlobe}><Button primary icon={IconPlus} onClick={() => setAdding(true)}>Tambah layanan</Button></PageHead>
-      <Note>Untuk situs atau API yang tidak bisa (atau tidak perlu) diakses lewat SSH, misalnya di Vercel atau Supabase. Jenis "buka alamatnya" hanya terlihat seperti pengunjung: tahu bila bermasalah, belum tahu sebabnya. Jenis Vercel menanyakan status deploy lewat API-nya.</Note>
-      <Async query={query}>{(list) => (
-        <>
-          <Section title={`Dipantau (${list.length})`} icon={IconGlobe}>
-            {list.length === 0 ? <Empty>Belum ada layanan. Tekan "Tambah layanan" di kanan atas dan isi alamat situs Anda.</Empty> : <List>{list.map((c) => <Row key={c.id} c={c} />)}</List>}
-          </Section>
-        </>
-      )}</Async>
+      <div className="datacard">
+        <div className="databar">
+          <h1>Layanan{query.data && <span className="count">{filtered ? `${shown}/${total}` : total}</span>}</h1>
+          <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label="Cari layanan" placeholder="Cari nama atau alamat..." value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+          <select aria-label="Filter status" className={status ? 'on' : ''} value={status} onChange={(e) => setStatus(e.target.value)}>{STATUS_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
+          <select aria-label="Filter jenis" className={kind ? 'on' : ''} value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Semua jenis</option><option value="http">Situs atau API</option><option value="vercel">Vercel</option></select>
+          {filtered && <Button icon={IconClose} onClick={() => { setSearch(''); setStatus(''); setKind(''); }}>Reset</Button>}
+          <div className="grow" />
+          <Button primary icon={IconPlus} onClick={() => setAdding(true)}>Tambah layanan</Button>
+        </div>
+        <Async query={query}>{(list) => list.length ? (
+          <DataGrid label="Daftar layanan" rows={list.filter(match)} columns={columns} rowKey={(c) => c.id} storageKey="aiops.webchecks.size" defaultSort={{ id: 'status', dir: 'asc' }}
+            resetKey={`${needle}|${status}|${kind}`} empty="Tidak ada layanan yang cocok dengan pencarian atau filter." />
+        ) : <Empty>Belum ada layanan. Tekan "Tambah layanan" di kanan atas dan isi alamat situs Anda.</Empty>}</Async>
+      </div>
+      <p className="lbl" style={{ marginTop: 14 }}>Untuk situs atau API yang tidak bisa (atau tidak perlu) diakses lewat SSH, misalnya di Vercel atau Supabase. Jenis "buka alamatnya" hanya terlihat seperti pengunjung: tahu bila bermasalah, belum tahu sebabnya. Jenis Vercel menanyakan status deploy lewat API-nya.</p>
       <Modal open={adding} onClose={() => setAdding(false)}><NewForm onDone={() => setAdding(false)} /></Modal>
     </>
   );

@@ -13,7 +13,6 @@ import * as CveFeed from './cve-feed.js';
 import * as Cve from './cve.js';
 import * as Incidents from './incidents.js';
 import * as LoadTests from './loadtest/store.js';
-import { closeLab } from './lab/service.js';
 import { createLogger } from './logger.js';
 import * as Maint from './maintenance.js';
 import * as Playground from './playground/service.js';
@@ -43,7 +42,7 @@ async function main(): Promise<void> {
     if (closing) return; closing = true; log.info({ sig }, 'mematikan layanan');
     const force = setTimeout(() => { log.error('shutdown melewati batas waktu, keluar paksa'); process.exit(1); }, 20_000); force.unref();
     try {
-      await Monitor.stop(); await closeLab();
+      await Monitor.stop();
       server.closeIdleConnections();
       await new Promise<void>((done) => { server.close(() => done()); setTimeout(() => server.closeAllConnections(), 5000).unref(); });   // long-poll agen ditutup paksa setelah 5 dtk
       await db.close(); log.info('selesai'); process.exit(0);

@@ -1,9 +1,8 @@
 # AI Ops: referensi lengkap
 
-> Dokumentasi rinci (arsitektur, keamanan, agen, lab, uji beban, HTTPS, konvensi kode). Ringkasan dan cara mulai cepat ada di [README](../README.md).
+> Dokumentasi rinci (arsitektur, keamanan, agen, uji beban, HTTPS, konvensi kode). Ringkasan dan cara mulai cepat ada di [README](../README.md).
 
 Aplikasi web untuk mengelola server Anda dengan bantuan agen: **setup oleh agen** (dengan persetujuan Anda untuk setiap perubahan), **monitoring layanan di dalam server**, **notifikasi** saat kritis, dan **pemakaian token** dari banyak penyedia model.
-Plus **lab arsitektur** (halaman Arsitektur): tempat bereksperimen dengan arsitektur proyek Anda seperti bermain. Tambahkan Redis, load balancer, replika database, antrean, atau CDN, ubah beban dan lonjakan trafik, lalu lihat dampaknya pada diagram yang bergerak.
 
 ## Jalankan (Docker)
 
@@ -66,23 +65,6 @@ Aplikasi ini tidak mengandaikan satu jenis infrastruktur. Server boleh VM di Pro
 - **Templat setup** (25, dikelompokkan di halaman Setup). Semua templat yang memasang Nginx (Node, React, Go, Laravel, load balancer, TLS) membawa perkuatan baku: `server_tokens off`, `default_server` penangkap, tolak berkas berawalan titik dan cadangan, TLS 1.2/1.3, header keamanan, `limit_req`, batas ukuran dan timeout, lalu agen membaca isi folder aplikasi di server dan menguji lewat HEAD ke 127.0.0.1 bahwa `/.env` dan `/.git/config` menjawab 403/404. Templat **Audit dan perkuat Nginx yang sudah berjalan** (`nginx-harden`) melakukan hal yang sama pada server yang sudah hidup: baca `nginx -T`, baca isi repo, uji keterjangkauan berkas rahasia, laporkan menurut tingkat, lalu perbaiki satu per satu dengan persetujuan. *Diagnosis dan tuning*: diagnosis umum, tuning MySQL, tuning PostgreSQL, tinjau web server, tinjau Redis, tinjau host Docker. *Fondasi server*: Netdata, pengamanan dasar server baru (ufw, fail2ban, pembaruan keamanan otomatis, pengerasan SSH yang tidak memutus akses), Docker Engine dan Compose dari repositori resmi, backup terenkripsi dengan restic. *Aplikasi*: Node.js (Express + TypeScript) di belakang Nginx, frontend React (Vite) statis, layanan Go (systemd), Laravel (Nginx + PHP-FPM, queue, scheduler), proyek docker-compose milik Anda. *Data dan antrean*: PostgreSQL, MySQL/MariaDB, Redis, RabbitMQ, Qdrant lewat Docker. *Jaringan dan TLS*: load balancer Nginx, load balancer HAProxy, Nginx dengan Let's Encrypt. Templat pemasangan tidak menebak: tujuan berisi bagian `[ISI: ...]` (domain, repositori, port, alamat klien) yang WAJIB Anda ganti, dan proses tidak bisa dibuat sebelum itu (dicek di layar dan di server). Semuanya memakai kebijakan baca/ubah/blokir yang sama dan setiap perubahan menunggu persetujuan. Aturan yang ikut di tiap templat pemasangan: paket atau repositori resmi (tanpa curl|sh), cadangkan konfigurasi sebelum diubah, satu perubahan per langkah lalu verifikasi, rahasia dibangkitkan acak dan disimpan di berkas root mode 600 (tidak pernah di perintah atau keluaran), layanan data hanya di 127.0.0.1 atau alamat privat, tidak merestart layanan yang melayani atau memutus SSH tanpa persetujuan, berhenti bila ada galat, dan ringkasan akhir berisi versi, port, lokasi rahasia, dan cara membatalkan. Daftarnya ada di `server/src/templates.ts` dan `server/src/templates-setup.ts`.
 - Cakupan temuan dari kode untuk stack non-PHP masih terbatas pada pola yang dikenali analyzer (mis. panggilan sinkron di event loop Node, `database/sql` tanpa batas koneksi di Go, `http.Get` tanpa timeout, pool Puma lebih kecil dari thread, Django `CONN_MAX_AGE`, Spring open-in-view). Selebihnya bottleneck ditemukan lewat simulasi struktural.
 
-## Lab arsitektur (halaman Arsitektur)
-
-Untuk menentukan arsitektur yang pas **sebelum** mengubah server sungguhan.
-
-- **Proyek**: tiga contoh bawaan (API sederhana, toko online, aplikasi web dengan database di disk lambat; semuanya data rekaan), dan proyek Anda sendiri. Untuk proyek sendiri, setel `PROJECTS_DIR` (mis. `D:/work`) dan `PROJECTS_ROOT=/projects` di `.env`: folder yang punya manifest (composer.json, package.json, go.mod, pom.xml, requirements.txt, Gemfile, .csproj) muncul di daftar dan dianalisis dari kodenya (Laravel, Node, Python, Java, Go, Ruby, .NET). Dibaca hanya-baca; `.env` proyek hanya dibaca kunci aman dan nilainya tidak pernah dicetak.
-- **Awal eksperimen = rekomendasi**: dari analisis, aplikasi menyusun rekomendasi lengkap dengan alasan dan harganya, lalu eksperimen dimulai dengan rekomendasi itu sudah terpasang. Bandingkan dengan "kondisi sekarang" di sebelahnya, atau mulai dari kondisi sekarang yang kosong.
-- **Blok bangunan**: Cache Redis (hit ratio), load balancer + beberapa server (dengan health check), filter/WAF/rate limit, replika baca database, **database HA (primary + standby + failover)**, database terpisah untuk satu fitur, antrean + worker latar, server lebih besar, SSD NVMe, CDN. Tiap blok punya parameter dan daftar "asumsi model" yang jujur. Komponen yang tidak berlaku untuk arsitektur itu diberi alasan.
-- **Beban**: pengguna x request per menit, pengali 3x/10x, lonjakan trafik, lama simulasi, dan gangguan (disk tersendat, layanan luar melambat; yang tercatat nyata menyala otomatis, yang hanya asumsi tidak).
-- **Skenario kegagalan (HA)**: "matikan komponen X pada detik T selama S detik" lalu bandingkan kondisi sekarang dengan eksperimen. Server tunggal atau database tanpa cadangan mati total; beberapa server di belakang load balancer hanya kehilangan 1/N kapasitas ditambah request yang masuk ke server mati sampai health check mendeteksinya; database HA terganggu selama failover lalu melambat sesaat (cache dingin). Hasilnya: detik layanan mati total, detik terganggu, ketersediaan, dan **transaksi yang berisiko hilang** (replikasi asinkron: laju tulis x lag; sinkron: nol tetapi commit lebih lambat). Cache (Redis) yang mati tidak mematikan layanan: request jatuh ke database.
-- **Visual**: diagram arsitektur dengan aliran request yang bergerak (tebal dan cepat = ramai), warna pemakaian tiap komponen (hijau/kuning/merah), leher botol yang berdenyut dengan penjelasannya, komponen baru bertanda "baru", pemutar waktu, dan grafik waktu respons. Tampilan eksperimen, kondisi sekarang, atau berdampingan.
-- **Potensi bottleneck (tanpa meramal RPM)**: tombol "Cari leher botol" menaikkan beban bertahap dari beban dasar (2×, 4×, 8×, ...) dan mencatat komponen mana yang jenuh lebih dulu, untuk kondisi sekarang dan eksperimen. Karena lama tiap panggilan dan CPU per request biasanya tebakan, analisis diulang dengan nilai itu divariasikan 0,5× sampai 2× (nilai yang terukur tidak diubah), lalu hasilnya "Server API jadi leher botol pertama di 7 dari 8 variasi". Jawaban yang konsisten bisa dipercaya; jawaban yang berubah-ubah berarti butuh pengukuran. Di diagram, tiga komponen teratas diberi nomor. Di bawahnya ada temuan dari kode dan konfigurasi lengkap dengan bukti (file dan nilai yang dibaca).
-- **Skenario** bisa disimpan per proyek dan dibuka lagi.
-
-Hasil simulasi **deterministik**: benih acaknya diturunkan dari masukan, jadi skenario yang sama selalu memberi hasil yang sama.
-
-Cara kerja: mesin simulasi (`simulator/src/engine.js`) mensimulasikan request satu per satu (worker, koneksi database, fsync disk, antrean, timeout). Server menjalankannya di worker thread (120 detik simulasi sekitar 0,1 detik), jadi menggeser beban terasa langsung. **Ini model, bukan kenyataan**: hit ratio Redis, replication lag, dan biaya tidak dihitung dari data Anda. Pakai untuk membandingkan pilihan dan menemukan leher botol, lalu ukur di server sungguhan (monitor + agen) sebelum memutuskan. Menambah blok baru: satu entri di `simulator/src/components.js` (`describe` + `apply`) dan UI mengikutinya otomatis.
-
 ## Layanan tanpa SSH (halaman Layanan)
 
 Untuk situs atau API yang tidak punya server untuk di-SSH (Vercel, Supabase, dan sejenisnya). Server ini membuka alamatnya secara berkala dan mencatat hidup/mati, waktu respons, dan masa berlaku sertifikat HTTPS. Notifikasi dikirim lewat kanal yang sama, hanya saat keadaan berubah dan setelah gagal berturut-turut (default 2 kali), lalu sekali saat pulih.
@@ -109,14 +91,12 @@ Server yang ditandai **playground** (formulir Server) bisa dipasangi susunan Doc
 - Server di-restart: perakit menambahkan `restart: unless-stopped` ke tiap layanan agar kontainer menyala lagi sendiri; Compose tanpa `restart` diberi peringatan. Saat halaman Playground dibuka, status "Berjalan" dicocokkan dengan kontainer nyata (baca-saja lewat SSH); bila semua atau sebagian mati, status menjadi Gagal dengan keterangan, dan Pasang ulang menyalakannya. Server yang tak terjangkau tidak mengubah status.
 - Uji nyata: `node scripts/e2e-playground.mjs <password-admin>` membuat server tiruan (Docker-in-Docker + sshd), memasang susunan sungguhan lewat aplikasi, memeriksa, lalu mencopot dan memastikan tidak ada yang tertinggal (20 pemeriksaan).
 
-## Memakai AI di lab dan uji beban
+## Memakai AI pada uji beban
 
-Model yang Anda atur di Pengaturan (peran Monitoring, atau Setup bila Monitoring kosong) dipakai untuk dua hal, selalu berlabel "ditulis AI":
+Model yang Anda atur di Pengaturan (peran Monitoring, atau Setup bila Monitoring kosong) dipakai untuk menjelaskan hasil uji, selalu berlabel "ditulis AI":
 
 - **Penjelasan hasil uji beban** (tombol di halaman hasil): menafsirkan angka per tahap, menyebut dugaan leher botol beserta keyakinannya. Model hanya menerima angka, tanpa header atau rahasia.
-- **Asumsi di lab** (tab Asumsi, proyek dari folder): model membaca berkas konfigurasi proyek (rahasia disamarkan, berkas `.env` asli tidak dibaca) dan mengusulkan nilai untuk parameter yang masih tebakan. Server memeriksa tiap kutipan bukti (berkas:baris); bukti yang tidak cocok dipaksa berkeyakinan rendah. Usulan baru dipakai simulasi setelah Anda menerimanya.
 
-Keyakinan (tinggi/sedang/rendah) adalah penilaian model yang dicek server, bukan probabilitas terkalibrasi. Akurasi sungguhan baru bisa diukur dengan membandingkan prediksi lab dengan uji beban nyata.
 
 ## Uji beban (halaman Uji beban): hasil terukur, bukan perkiraan
 
@@ -237,8 +217,8 @@ npm run typecheck && npm test        # 249 tes terhadap PostgreSQL sungguhan (sk
 
 # frontend (React + Vite)
 cd web && npm ci
-npm run typecheck && npm test        # 79 tes komponen/alur/lab/uji beban (jsdom, fetch dipalsukan)
-npm run dev                          # http://localhost:5173, /api /agent /lab diteruskan ke server di :4317
+npm run typecheck && npm test        # 79 tes komponen/alur/uji beban (jsdom, fetch dipalsukan)
+npm run dev                          # http://localhost:5173, /api /agent diteruskan ke server di :4317
 
 node scripts/e2e-ui.mjs http://localhost:4317 "<password>"   # uji browser (Chrome headless); untuk langkah Uji beban jalankan stack dengan --profile demo --profile loadtest
 ```

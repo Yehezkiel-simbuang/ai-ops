@@ -38,10 +38,10 @@ describe('halaman Cek CVE', () => {
     expect(within(tbl).getByText('disiapkan 6.8.0-149.149')).toBeInTheDocument(); expect(within(tbl).getByText('belum ada')).toBeInTheDocument(); expect(screen.getByText(/Menampilkan 1 dari 14 paket/)).toBeInTheDocument();
   });
 
-  it('tiap server menaut ke inventarisnya; KEV yang aktif ditandai merah', async () => {
+  it('tiap server menaut ke halaman Server; KEV yang aktif ditandai merah', async () => {
     mockApi({ 'GET /api/cve/CVE-2026-98432': { body: lookup({ kev: true }) }, 'GET /api/cve': { body: [] } });
     page(); expect(await screen.findByText('sedang dieksploitasi (CISA KEV)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /srv-cloud/ })).toHaveAttribute('href', '/inventaris/1');
+    expect(screen.getByRole('link', { name: /srv-cloud/ })).toHaveAttribute('href', '/server');
   });
 
   it('Pantau mengirim permintaan lalu tombolnya berganti; CVE yang sudah dipantau bisa dihentikan', async () => {

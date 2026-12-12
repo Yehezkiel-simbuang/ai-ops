@@ -8,12 +8,13 @@ import { q, useAction } from '@/api/queries';
 import type { FleetItem, Level } from '@/api/types';
 import { Async } from '@/components/ui/Async';
 import { Empty, Loading } from '@/components/ui/Layout';
-import { IconGlobe, IconPulse, IconRefresh, IconServer, IconSpark, IconUpRight } from '@/components/icons';
+import { IconClose, IconPulse, IconRefresh, IconSearch, IconSpark, IconUpRight } from '@/components/icons';
+import { Button } from '@/components/ui/Button';
 import { post } from '@/lib/api';
-import { FleetServers } from './FleetServersSection';
+import { FleetTable } from './FleetTable';
 import { FleetSide } from './FleetSide';
 import { FleetStream, type StreamMode } from './FleetStream';
-import { LEVELS, LEVEL_TEXT, breakdownText, filterAlerts, fleetRows, fleetVerdict, levelCounts, scopeAlerts, type AckFilter, type Scope } from './fleetLogic';
+import { LEVELS, LEVEL_TEXT, breakdownText, filterAlerts, fleetRows, fleetVerdict, levelCounts, needsLook, scopeAlerts, type AckFilter, type Scope } from './fleetLogic';
 
 const tag = (s: FleetItem): string => (s.counts.critical ? `[${s.counts.critical} Critical]` : s.counts.major ? `[${s.counts.major} Major]` : s.status === 'tidak terjangkau' ? '[Mati]' : s.open_alerts ? '[Peringatan]' : '[Sehat]');
 
@@ -24,7 +25,7 @@ function Body({ servers }: { servers: FleetItem[] }) {
   const [severity, setSeverity] = useState<Level | 'all'>('all');
   const [ack, setAck] = useState<AckFilter>('all');
   const [mode, setMode] = useState<StreamMode>('severity');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(''), [text, setText] = useState(''), [onlyBad, setOnlyBad] = useState(false);
 
   const rows = useMemo(() => fleetRows(servers), [servers]);
   const current = scope === 'ALL' ? null : rows.find((s) => s.id === scope) ?? null;
@@ -49,46 +50,43 @@ function Body({ servers }: { servers: FleetItem[] }) {
 
   const agents = rows.filter((r) => r.agent), online = agents.filter((r) => r.agent?.online).length;
   const agentPill = !agents.length ? { cls: 'none', text: 'Belum ada agen terpasang' } : { cls: online === agents.length ? 'ok' : 'warn', text: `Agen: ${online} online dari ${agents.length} terpasang` };
+  const needle = text.trim().toLowerCase(), filtered = !!(needle || onlyBad);
+  const listed = rows.filter((r) => (!onlyBad || needsLook(r)) && (!needle || `${r.name} ${r.host} ${r.environment} ${r.location} ${r.purpose} ${r.tags.join(' ')}`.toLowerCase().includes(needle)));
   return (
     <div className="gem">
-      <header className="ghead gpanel">
-        <div className="gbrand">
-          <div className="glogo"><IconPulse size={22} aria-hidden /></div>
-          <div>
-            <div className="row"><h1>Monitor Armada Server</h1><span className="gtag">{rows.length} server dipantau</span></div>
-            <p>{verdict.headline} • Diperiksa lewat SSH dan agen • Cakupan: {effScope === 'ALL' ? `semua server (${rows.length})` : current?.name}</p>
-          </div>
-        </div>
-        <div className="gactions">
-          <span className={`glive ${agentPill.cls}`}><i aria-hidden />{agentPill.text}</span>
-          <label className={`gscope${effScope === 'ALL' ? ' all' : ''}`}>
-            {effScope === 'ALL' ? <IconGlobe size={16} aria-hidden /> : <IconServer size={16} aria-hidden />}
-            <select aria-label="Cakupan server" value={effScope === 'ALL' ? 'ALL' : String(effScope)} onChange={(e) => setScope(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}>
-              <option value="ALL">Scope: Semua server ({rows.length})</option>
-              {rows.map((s) => <option key={s.id} value={s.id}>{s.name} {tag(s)}</option>)}
-            </select>
-          </label>
+      <div className="datacard">
+        <div className="databar">
+          <h1><IconPulse size={16} aria-hidden />Monitor<span className="count">{filtered ? `${listed.length}/${rows.length}` : rows.length}</span></h1>
+          <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label="Cari server" placeholder="Cari nama, alamat, lingkungan, atau peran" value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <select aria-label="Filter tampilan" className={onlyBad ? 'on' : ''} value={onlyBad ? 'bad' : ''} onChange={(e) => setOnlyBad(e.target.value === 'bad')}><option value="">Semua server</option><option value="bad">Hanya yang perlu dilihat</option></select>
+          <select aria-label="Cakupan server" className={effScope === 'ALL' ? '' : 'on'} value={effScope === 'ALL' ? 'ALL' : String(effScope)} onChange={(e) => setScope(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}>
+            <option value="ALL">Cakupan: Semua server ({rows.length})</option>
+            {rows.map((s) => <option key={s.id} value={s.id}>{s.name} {tag(s)}</option>)}
+          </select>
+          {filtered && <Button icon={IconClose} onClick={() => { setText(''); setOnlyBad(false); }}>Reset</Button>}
+          <div className="grow" />
           {effScope === 'ALL'
-            ? <button type="button" className="gbtn" disabled={checkAll.isPending} onClick={() => checkAll.mutateAsync()}><IconRefresh size={15} className={checkAll.isPending ? 'spin' : ''} aria-hidden />{checkAll.isPending ? `Memeriksa ${rows.length} server...` : 'Periksa semua server'}</button>
-            : <><button type="button" className="gbtn" disabled={checkOne.isPending} onClick={() => checkOne.mutateAsync(effScope as number)}><IconRefresh size={15} className={checkOne.isPending ? 'spin' : ''} aria-hidden />Periksa server ini</button><Link className="gbtn" to={`/monitor/${effScope}`}><IconUpRight size={14} aria-hidden />Buka rincian server</Link></>}
-          {effScope === 'ALL' && <button type="button" className="gbtn ai" disabled={correlate.isPending || activeOpen === 0} onClick={() => correlate.mutateAsync()} title={activeOpen === 0 ? 'Tidak ada peringatan aktif' : 'Memanggil model AI dan memakai token'}><IconSpark size={15} aria-hidden />{correlate.isPending ? 'Menganalisis...' : 'Analisis AI'}</button>}
+            ? <Button icon={IconRefresh} disabled={checkAll.isPending} onClick={() => checkAll.mutateAsync()}>{checkAll.isPending ? `Memeriksa ${rows.length} server...` : 'Periksa semua server'}</Button>
+            : <><Button icon={IconRefresh} disabled={checkOne.isPending} onClick={() => checkOne.mutateAsync(effScope as number)}>Periksa server ini</Button><Link className="btn-link" to={`/monitor/${effScope}`}><IconUpRight size={14} aria-hidden />Buka rincian server</Link></>}
+          {effScope === 'ALL' && <Button primary icon={IconSpark} disabled={correlate.isPending || activeOpen === 0} title={activeOpen === 0 ? 'Tidak ada peringatan aktif' : 'Memanggil model AI dan memakai token'} onClick={() => correlate.mutateAsync()}>{correlate.isPending ? 'Menganalisis...' : 'Analisis AI'}</Button>}
         </div>
-      </header>
+        <div className={`fleetstrip v-${verdict.verdict}`} role="status"><i aria-hidden /><b>{verdict.headline}</b><span className="lbl">{effScope === 'ALL' ? 'semua server' : current?.name} | diperiksa lewat SSH dan agen</span><div className="grow" /><span className={`glive ${agentPill.cls}`}><i aria-hidden />{agentPill.text}</span></div>
 
-      <section className="gsev" aria-label="Jumlah peringatan menurut tingkat">
-        {LEVELS.map((l) => {
-          const n = counts[l], T = LEVEL_TEXT[l];
-          return (
-            <button key={l} type="button" className={`gsevcard lv-${l}`} aria-pressed={severity === l} onClick={() => setSeverity(severity === l ? 'all' : l)}>
-              <span className="gsev-hd"><span className="gsev-name"><i aria-hidden />{T.label} {l === 'info' ? '' : 'severity'}</span><span className="gsev-chip">{T.chip}</span></span>
-              <span className="gsev-body"><b className="gsev-n">{n}</b><span><span className="gsev-t">{T.title}</span><span className="gsev-s">{T.sub}</span></span></span>
-              <span className="gsev-ft">{breakdownText(scoped, l)}</span>
-            </button>
-          );
-        })}
-      </section>
+        <section className="gsev" aria-label="Jumlah peringatan menurut tingkat">
+          {LEVELS.map((l) => {
+            const n = counts[l], T = LEVEL_TEXT[l];
+            return (
+              <button key={l} type="button" className={`gsevcard lv-${l}`} aria-pressed={severity === l} onClick={() => setSeverity(severity === l ? 'all' : l)}>
+                <span className="gsev-hd"><span className="gsev-name"><i aria-hidden />{T.label} {l === 'info' ? '' : 'severity'}</span><span className="gsev-chip">{T.chip}</span></span>
+                <span className="gsev-body"><b className="gsev-n">{n}</b><span><span className="gsev-t">{T.title}</span><span className="gsev-s">{T.sub}</span></span></span>
+                <span className="gsev-ft">{breakdownText(scoped, l)}</span>
+              </button>
+            );
+          })}
+        </section>
 
-      <FleetServers servers={rows} scope={effScope} onPick={pick} onAll={() => setScope('ALL')} />
+        <FleetTable servers={listed} scope={effScope} onPick={pick} resetKey={`${needle}|${onlyBad}`} />
+      </div>
 
       <div className="gmain">
         <div className="gmain-left">

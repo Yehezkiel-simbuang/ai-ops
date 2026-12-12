@@ -3,7 +3,7 @@
 // yang sedang berjalan; laju request terukur (req/dtk) baru ada setelah tahap selesai dan dilaporkan runner, jadi tidak ditampilkan di sini.
 import { Button } from '@/components/ui/Button';
 import { IconPause, IconPlay, IconReset } from '@/components/icons';
-import { SPEEDS, usePlayback } from '../lab/Playback';
+import { SPEEDS, usePlayback } from './playback';
 import { ArchitectureDiagram, Legend } from './ArchitectureView';
 import type { Architecture, Live } from './types';
 

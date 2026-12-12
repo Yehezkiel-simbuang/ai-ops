@@ -56,7 +56,7 @@ export function PatchPlanPage() {
   return (
     <>
       <PageHead title={query.data?.title ?? 'Rencana patch'} icon={IconLayers}>
-        <Badge tone="acc" to="/inventaris">Kembali ke Inventaris</Badge>
+        <Badge tone="acc" to="/pemeliharaan">Kembali ke Pemeliharaan</Badge>
       </PageHead>
       <Async query={query}>{(p) => (
         <>

@@ -16,6 +16,7 @@ import { fmt } from '@/lib/format';
 import { NotifyOptIn } from '@/layout/useApprovalAlert';
 import { ApprovalCard } from './ApprovalCard';
 import { CommandExplain } from '@/components/CommandExplain';
+import { Collapsible, RichText } from '@/components/RichText';
 
 const STEP_ICON: Record<PlanStepStatus, [IconType, string]> = { pending: [IconTimer, 'pending'], running: [IconRefresh, 'running'], done: [IconOk, 'done'], failed: [IconBad, 'failed'], skipped: [IconClose, 'skipped'] };
 const CLASS_BADGE: Record<string, [Tone, IconType, string]> = { read: ['mute', IconEye, 'baca'], change: ['warn', IconWrench, 'ubah'] };
@@ -144,8 +145,8 @@ function Body({ id, d }: { id: string; d: RunDetail }) {
           : <Button primary icon={IconPlay} onClick={() => start.mutateAsync()}>{run.status === 'draft' ? 'Mulai' : run.status === 'needs_attention' ? 'Lanjutkan, agen memperbaiki' : 'Jalankan lagi'}</Button>}
         <Button icon={IconTrash} aria-label="Hapus proses" onClick={confirmDelete} />
       </PageHead>
-      <div className="lbl" style={{ margin: '-8px 0 16px' }}>{run.server_name ?? 'tanpa server'} | tujuan: {run.goal}</div>
-      {run.summary && <Hint icon={run.status === 'needs_attention' ? IconBad : undefined}><span style={{ whiteSpace: 'pre-wrap' }}>{run.summary}</span></Hint>}   {/* ringkasan akhir memuat panduan deploy bernomor */}
+      <div className="runmeta"><span className="lbl">{run.server_name ?? 'tanpa server'}</span>{run.goal && <Collapsible long={run.goal.length > 220} label="Tampilkan tujuan lengkap" height="3.3em"><div className="goal"><b>Tujuan:</b> {run.goal}</div></Collapsible>}</div>
+      {run.summary && <section className={`runsummary ${run.status === 'needs_attention' || run.status === 'failed' ? 'bad' : run.status === 'done' ? 'ok' : ''}`} aria-label="Ringkasan"><h2>{run.status === 'needs_attention' ? <IconBad size={16} aria-hidden /> : <IconOk size={16} aria-hidden />}Ringkasan</h2><Collapsible long={run.summary.length > 700 || run.summary.split('\n').length > 14}><RichText text={run.summary} /></Collapsible></section>}
       {(active || run.status === 'needs_attention') && <div style={{ margin: '0 0 12px' }}><NotifyOptIn /></div>}
       {spent && <Hint><span>Agen berhenti karena anggaran habis, bukan karena gagal. Langkah yang sudah selesai dan riwayat percakapan tetap tersimpan; Lanjutkan menambah {extra} dan agen meneruskan dari titik berhenti. Periksa dulu daftar langkah di kanan agar tahu apa yang sudah terpasang.</span></Hint>}
       {warn && <Hint><span>Anggaran hampir habis (giliran {run.turns} dari {run.max_turns}, token {fmt(run.tokens)} dari {fmt(run.token_budget)}). Bila habis di tengah langkah, server bisa setengah terpasang. <Button icon={IconGauge} onClick={() => topUp.mutateAsync()}>Tambah {extra}</Button></span></Hint>}

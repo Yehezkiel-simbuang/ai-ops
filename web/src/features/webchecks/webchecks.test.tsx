@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi, renderWithProviders } from '@/test/utils';
 import { WebChecksPage, certDays } from './WebChecksPage';
@@ -16,8 +16,9 @@ describe('WebChecksPage', () => {
     mockApi({ 'GET /api/webchecks': { body: [check(), check({ id: 2, name: 'API', last_status: 'critical', last_title: 'Status 500', last_detail: 'Status 500 dianggap error.', cert_expires: null, uptime24h: 80 })] } });
     renderWithProviders(<WebChecksPage />);
     expect(await screen.findByText('Toko')).toBeInTheDocument();
-    expect(screen.getByText(/uptime 24 jam 99.9% \| rata-rata 140 ms/)).toBeInTheDocument(); expect(screen.getByText(/sertifikat 40 hari lagi/)).toBeInTheDocument();
-    expect(screen.getByText('Sehat', { selector: '.badge' })).toBeInTheDocument(); expect(screen.getByText('Critical')).toBeInTheDocument(); expect(screen.getByText(/Status 500 \(Status 500 dianggap error\.\)/)).toBeInTheDocument();
+    expect(screen.getByText('99.9%')).toBeInTheDocument(); expect(screen.getAllByText(/rata-rata 140 ms \| 1400 pemeriksaan/).length).toBeGreaterThan(0); expect(screen.getByText('40 hari lagi')).toBeInTheDocument();
+    expect(screen.getByText('Sehat', { selector: '.badge' })).toBeInTheDocument(); expect(screen.getByText('Critical', { selector: '.badge' })).toBeInTheDocument(); expect(screen.getByText(/Status 500 \(Status 500 dianggap error\.\)/)).toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: 'Daftar layanan' })).getAllByRole('row').slice(1); expect(rows[0]).toHaveTextContent('API');   // yang bermasalah di atas
   });
   it('kosong: ada arahan; tombol Tambah terkunci sampai nama dan alamat http(s) valid, lalu mengirim muatan', async () => {
     const calls = mockApi({ 'GET /api/webchecks': { body: [] }, 'POST /api/webchecks': { body: { id: 3 } } });
@@ -36,14 +37,34 @@ describe('WebChecksPage', () => {
   it('jeda mengirim PATCH enabled=false; yang dijeda berlabel Dijeda; hapus meminta konfirmasi', async () => {
     const calls = mockApi({ 'GET /api/webchecks': { body: [check()] }, 'PATCH /api/webchecks/1': { body: {} }, 'DELETE /api/webchecks/1': { body: { ok: true } } });
     renderWithProviders(<WebChecksPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Jeda Toko' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Aksi lain Toko' })); await userEvent.click(screen.getByRole('menuitem', { name: 'Jeda' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ enabled: false }));
-    await userEvent.click(screen.getByRole('button', { name: 'Hapus Toko' })); await userEvent.click(await screen.findByRole('button', { name: 'Batal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aksi lain Toko' })); await userEvent.click(screen.getByRole('menuitem', { name: 'Hapus' })); await userEvent.click(await screen.findByRole('button', { name: 'Batal' }));
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
   });
   it('certDays: sisa hari, negatif bila lewat, null bila tidak diketahui', () => {
     const now = 1_000_000_000_000;
     expect(certDays({ cert_expires: now + 5 * 864e5 }, now)).toBe(5); expect(certDays({ cert_expires: now - 864e5 }, now)).toBe(-1); expect(certDays({ cert_expires: null }, now)).toBeNull();
+  });
+});
+
+describe('WebChecksPage: cari dan filter', () => {
+  const list = [check({ id: 1, name: 'Toko', url: 'https://tokoku.com/' }), check({ id: 2, name: 'API', url: 'https://api.x.id', last_status: 'major' }), check({ id: 3, name: 'Blog', url: 'https://blog.x.id', enabled: false }), check({ id: 4, name: 'Web Vercel', kind: 'vercel', url: 'vercel:web' })];
+  const rows = () => within(screen.getByRole('table', { name: 'Daftar layanan' })).getAllByRole('row').slice(1);
+  it('menyaring menurut nama atau alamat, status (termasuk dijeda), dan jenis; Reset mengembalikan semuanya', async () => {
+    mockApi({ 'GET /api/webchecks': { body: list } });
+    renderWithProviders(<WebChecksPage />);
+    await screen.findByRole('table', { name: 'Daftar layanan' }); expect(rows()).toHaveLength(4);
+    await userEvent.type(screen.getByLabelText('Cari layanan'), 'x.id'); expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('API'), expect.stringContaining('Blog')]);
+    await userEvent.selectOptions(screen.getByLabelText('Filter status'), 'dijeda'); expect(rows()).toHaveLength(1); expect(rows()[0]).toHaveTextContent('Blog');
+    await userEvent.selectOptions(screen.getByLabelText('Filter jenis'), 'vercel'); expect(screen.getByText(/Tidak ada layanan yang cocok/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' })); expect(rows()).toHaveLength(4);
+  });
+  it('bisa diurutkan menurut nama', async () => {
+    mockApi({ 'GET /api/webchecks': { body: list } });
+    renderWithProviders(<WebChecksPage />);
+    await screen.findByRole('table', { name: 'Daftar layanan' });
+    await userEvent.click(screen.getByRole('button', { name: 'Urutkan menurut Layanan' })); expect(rows().map((r) => r.querySelector('b')!.textContent)).toEqual(['API', 'Blog', 'Toko', 'Web Vercel']);
   });
 });
 
@@ -67,6 +88,6 @@ describe('jenis Vercel', () => {
   it('baris Vercel menampilkan proyek, bukan URL palsu, dan tanpa rata-rata ms', async () => {
     mockApi({ 'GET /api/webchecks': { body: [check({ id: 7, kind: 'vercel', has_token: true, name: 'Toko Vercel', url: 'vercel:tokoku', cert_expires: null, avgMs24h: 90 })] } });
     renderWithProviders(<WebChecksPage />);
-    expect(await screen.findByText('Vercel: tokoku')).toBeInTheDocument(); expect(screen.getByText(/pemeriksaan sehat 24 jam 99.9%/)).toBeInTheDocument(); expect(screen.queryByText(/rata-rata/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Vercel: tokoku')).toBeInTheDocument(); expect(screen.getByText('99.9%')).toBeInTheDocument(); expect(screen.queryByText(/rata-rata/)).not.toBeInTheDocument();
   });
 });

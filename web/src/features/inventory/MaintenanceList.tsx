@@ -7,8 +7,8 @@ import { useDialogs } from '@/components/dialogs/DialogProvider';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Field, useForm } from '@/components/ui/Field';
-import { Empty, Item, List } from '@/components/ui/Layout';
-import { Modal, ModalTitle } from '@/components/ui/Modal';
+import { Menu } from '@/components/ui/Menu';
+import { ModalTitle } from '@/components/ui/Modal';
 import { IconCheck, IconClose, IconTimer, IconTrash } from '@/components/icons';
 import { del, post } from '@/lib/api';
 import { dateInputToMs, dateStr, dueText } from '@/lib/format';
@@ -27,11 +27,13 @@ export function TaskActions({ t }: { t: MaintenanceTask }) {
   const snooze = useAction(() => post(`/api/maintenance/${t.id}/snooze`, { days: 7 }), { invalidate });
   const remove = useAction(async () => { if (await confirm(`Hapus tugas "${t.title}"?`, 'Hapus')) await del(`/api/maintenance/${t.id}`); }, { invalidate });
   return (
-    <>
-      <Button primary icon={IconCheck} onClick={() => complete.mutateAsync()}>Selesai</Button>
-      <Button icon={IconTimer} onClick={() => snooze.mutateAsync()}>Tunda 7 hari</Button>
-      <Button icon={IconTrash} aria-label={`Hapus ${t.title}`} onClick={() => remove.mutateAsync()} />
-    </>
+    <div className="acts">
+      <button type="button" className="icon-btn" aria-label={`Selesai ${t.title}`} title="Tandai selesai" onClick={() => complete.mutateAsync()}><IconCheck size={15} aria-hidden /></button>
+      <Menu label={`Aksi lain ${t.title}`} items={[
+        { label: 'Tunda 7 hari', icon: IconTimer, onSelect: () => snooze.mutateAsync() },
+        { label: 'Hapus', icon: IconTrash, danger: true, onSelect: () => remove.mutateAsync() }
+      ]} />
+    </div>
   );
 }
 
@@ -42,20 +44,6 @@ export const taskBadges = (t: MaintenanceTask) => (
     {t.priority === 'tinggi' && <Badge tone="bad">prioritas tinggi</Badge>}
   </>
 );
-
-function TaskRow({ t, withServer }: { t: MaintenanceTask; withServer: boolean }) {
-  return (
-    <Item title={`${withServer && t.server_name ? `${t.server_name} | ` : ''}${t.title}`} sub={[taskWhen(t), t.description]}>
-      {taskBadges(t)}
-      <TaskActions t={t} />
-    </Item>
-  );
-}
-
-export function TaskList({ tasks, withServer = false, empty }: { tasks: MaintenanceTask[]; withServer?: boolean; empty: string }) {
-  if (!tasks.length) return <Empty>{empty}</Empty>;
-  return <List>{tasks.map((t) => <TaskRow key={t.id} t={t} withServer={withServer} />)}</List>;
-}
 
 export function TaskForm({ serverId, onClose, bare = false }: { serverId: number; onClose: () => void; bare?: boolean }) {
   const { values, bind } = useForm({ title: '', description: '', every: '', due: '', priority: 'normal' });
@@ -75,10 +63,6 @@ export function TaskForm({ serverId, onClose, bare = false }: { serverId: number
       <div className="row actions"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>
     </form>
   );
-}
-
-export function NewTaskDialog({ serverId, open, onClose }: { serverId: number; open: boolean; onClose: () => void }) {
-  return <Modal open={open} onClose={onClose}><TaskForm serverId={serverId} onClose={onClose} /></Modal>;
 }
 
 export function TemplatePicker({ serverId }: { serverId: number }) {

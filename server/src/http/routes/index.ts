@@ -9,7 +9,6 @@ import { channelRoutes } from './channels.js';
 import { chatRoutes } from './chats.js';
 import { cveRoutes } from './cve.js';
 import { incidentRoutes } from './incidents.js';
-import { labRoutes } from './lab.js';
 import { loadtestRoutes } from './loadtests.js';
 import { inventoryRoutes } from './inventory.js';
 import { maintenanceRoutes } from './maintenance.js';
@@ -28,6 +27,6 @@ export function apiRoutes(cfg: Config, binDir: string): Router {
   api.use(csrfGuard(cfg));
   api.use(loginRoutes(cfg));
   api.use(requireApiSession(cfg));
-  for (const feature of [accountRoutes(), overviewRoutes(), settingsRoutes(), channelRoutes(), serverRoutes(), monitoringRoutes(), agentAdminRoutes(cfg, binDir), incidentRoutes(), inventoryRoutes(), labRoutes(), webcheckRoutes(), playgroundRoutes(), loadtestRoutes(cfg), vaultRoutes(), maintenanceRoutes(), runRoutes(), repoRoutes(), chatRoutes(), cveRoutes()]) api.use(feature);
+  for (const feature of [accountRoutes(), overviewRoutes(), settingsRoutes(), channelRoutes(), serverRoutes(), monitoringRoutes(), agentAdminRoutes(cfg, binDir), incidentRoutes(), inventoryRoutes(), webcheckRoutes(), playgroundRoutes(), loadtestRoutes(cfg), vaultRoutes(), maintenanceRoutes(), runRoutes(), repoRoutes(), chatRoutes(), cveRoutes()]) api.use(feature);
   return api;
 }

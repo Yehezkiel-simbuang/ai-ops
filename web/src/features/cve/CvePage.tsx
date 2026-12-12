@@ -25,7 +25,7 @@ const statusText = (s: string, fixed: string): string => (s === 'released' ? `di
 function ServerRow({ s }: { s: ServerVerdict }) {
   const [tone, text] = VERDICT[s.verdict];
   const sub = [`${s.host}${s.os ? ` | ${s.os}` : ''}${s.kernel ? ` | kernel ${s.kernel}` : ''}`, ...s.packages.filter((p) => p.verdict !== 'tidak_terdampak').slice(0, 3).map((p) => `${p.name}: ${p.text}`), ...(s.note ? [s.note] : [])];
-  return <Item to={`/inventaris/${s.server_id}`} title={s.name} sub={sub}><Badge tone={tone}>{text}</Badge></Item>;
+  return <Item to="/server" title={s.name} sub={sub}><Badge tone={tone}>{text}</Badge></Item>;
 }
 
 function AdviceRow({ a }: { a: Advice }) {

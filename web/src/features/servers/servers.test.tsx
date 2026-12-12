@@ -177,3 +177,13 @@ describe('ringkasan sistem', () => {
     expect(systemSummary('')).toEqual({ name: '-', detail: '' }); expect(systemSummary('Windows Server')).toEqual({ name: 'Windows Server', detail: '' });
   });
 });
+
+describe('ServersPage: tab Kredensial', () => {
+  it('tab menampilkan vault kredensial; label tab memuat jumlah yang perlu diganti dan tab bisa dibuka langsung lewat alamat', async () => {
+    mockApi({ 'GET /api/servers': { body: [] }, 'GET /api/overview': { body: { rotationDue: 3 } }, 'GET /api/vault': { body: [] } });
+    renderWithProviders(<ServersPage />, { route: '/server?tab=kredensial&q=srv-1' });
+    expect(await screen.findByRole('tab', { name: 'Kredensial (3 perlu diganti)' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Cari kredensial')).toHaveValue('srv-1');
+    await userEvent.click(screen.getByRole('tab', { name: 'Server' })); expect(await screen.findByRole('button', { name: 'Tambah server' })).toBeInTheDocument();
+  });
+});

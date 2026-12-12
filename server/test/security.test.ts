@@ -29,8 +29,8 @@ describe('akses HTTP', () => {
   beforeAll(async () => { h = await harness(); });
   afterAll(async () => { await h.close(); });
 
-  it('API tanpa sesi ditolak 401 (JSON), termasuk API lab', async () => {
-    for (const p of ['/api/overview', '/api/lab/projects', '/api/inventory']) { const r = await h.call('GET', p, undefined, { cookie: null }); expect(r.status, p).toBe(401); expect(r.json.error).toBe('Belum masuk'); }
+  it('API tanpa sesi ditolak 401 (JSON), termasuk API server', async () => {
+    for (const p of ['/api/overview', '/api/servers', '/api/inventory']) { const r = await h.call('GET', p, undefined, { cookie: null }); expect(r.status, p).toBe(401); expect(r.json.error).toBe('Belum masuk'); }
   });
   it('login salah ditolak, benar memberi cookie HttpOnly SameSite=Strict', async () => {
     expect((await h.call('POST', '/api/login', { username: 'admin', password: 'salah' }, { cookie: null })).status).toBe(401);

@@ -36,7 +36,7 @@ function MaintenanceHint({ o }: { o: Overview }) {
         {soon > 0 && `${soon} jatuh tempo dalam 7 hari. `}
         {(overdue > 0 || soon > 0) && <Link to="/pemeliharaan">Buka Pemeliharaan</Link>}
       </div>
-      {o.rotationDue > 0 && <div>{o.rotationDue} password sudah waktunya diganti. <Link to="/inventaris">Buka Inventaris</Link></div>}
+      {o.rotationDue > 0 && <div>{o.rotationDue} password sudah waktunya diganti. <Link to="/server?tab=kredensial">Buka Kredensial</Link></div>}
     </Hint>
   );
 }

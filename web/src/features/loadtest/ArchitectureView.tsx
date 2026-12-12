@@ -2,8 +2,10 @@
 // Garis di dalam satu kotak = satu server yang sama (tanpa jaringan); garis putus-putus antar kotak = server berbeda (lewat jaringan).
 import { useMemo, type CSSProperties } from 'react';
 import { Badge } from '@/components/ui/Badge';
-import { toneOf } from '../lab/Stage';
 import type { ArchEdge, Architecture, Live, LiveService, Placement, Role, ServerBox } from './types';
+
+/** Warna menurut pemakaian: kuning mulai 60%, merah mulai 85%. */
+const toneOf = (u: number | undefined): 'ok' | 'warn' | 'bad' | 'none' => (u === undefined ? 'none' : u >= 0.85 ? 'bad' : u >= 0.6 ? 'warn' : 'ok');
 
 export const ROLE_LABEL: Record<Role, string> = { proxy: 'Proxy / load balancer', app: 'Aplikasi', db: 'Database', cache: 'Cache', queue: 'Antrean pesan', vector: 'Vector database', search: 'Mesin pencari' };
 const BW = 158, BH = 50, VG = 12, PAD = 14, HEAD = 30, GAP = 56, TG = 46, TOP_CROSS = 80, TOP_PLAIN = 22;   // ruang di atas hanya untuk garis antar server, bila ada

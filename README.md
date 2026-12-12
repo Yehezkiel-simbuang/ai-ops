@@ -13,7 +13,7 @@ AI Ops adalah aplikasi web yang dijalankan sendiri (self-hosted) untuk orang yan
 | Notifikasi terlalu banyak, yang penting tenggelam. | Empat tingkat keparahan. Hanya Critical dan Major yang dikirim langsung; sisanya masuk ringkasan harian. |
 | Lupa mana server yang belum dipatch atau perlu reboot. | Daftar server yang perlu dipelihara, diurutkan dari yang paling mendesak, lengkap dengan CVE yang sedang dieksploitasi. |
 | Patch dipasang tanpa tahu dampaknya. | Rencana patch dengan perkiraan layanan yang terdampak, persetujuan per langkah, dan cara mundur. |
-| Tidak yakin arsitektur kuat menahan beban. | Simulasi di lab, lalu pasang sungguhan di server uji dan ukur dengan k6. |
+| Tidak yakin arsitektur kuat menahan beban. | Pasang sungguhan di server uji (Playground) dan ukur dengan k6. |
 | Kredensial dan dokumentasi server tersebar. | Inventaris dan vault terenkripsi dalam satu tempat. |
 
 ## Cara kerjanya
@@ -64,8 +64,7 @@ AI Ops adalah aplikasi web yang dijalankan sendiri (self-hosted) untuk orang yan
 - Dokumentasi tiap server: fungsi, pemilik, alamat, layanan dan port, ketergantungan antarserver, runbook, dan fakta otomatis (OS, kernel, CPU, RAM, disk).
 - **Vault kredensial** terenkripsi, dengan riwayat versi, pengingat rotasi, dan tanggal kedaluwarsa.
 
-### Menguji arsitektur
-- **Lab arsitektur**: gambar arsitektur (Redis, load balancer, replika database, antrean, CDN), ubah beban, dan lihat dampaknya di simulator. Ini perkiraan, bukan pengukuran.
+### Menguji beban
 - **Playground**: pasang susunan Docker Compose sungguhan di server uji lewat halaman penyusun (pilih contoh, rakit dari image aplikasi Anda, atau tempel YAML), lalu copot bila selesai.
 - **Uji beban** dengan k6 sungguhan: naikkan beban bertahap, temukan di mana mulai tidak sehat, dan bandingkan hasil antar uji. Dari susunan Playground, hasilnya menunjuk **komponen mana yang jenuh** (CPU dan memori tiap kontainer dicatat selama uji), menggambar arsitekturnya, dan menyarankan **mana yang sebaiknya satu server yang sama dan mana yang di server berbeda**. AI dapat menjelaskan hasilnya; penjelasan dikerjakan di server dan tersimpan.
 

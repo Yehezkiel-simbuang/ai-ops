@@ -4,12 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { q, useAction } from '@/api/queries';
-import type { ChatCommand, ChatDetail } from '@/api/types';
+import type { ChatCommand, ChatDetail, Server } from '@/api/types';
 import { Async } from '@/components/ui/Async';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Empty, Hint, Item, List, PageHead } from '@/components/ui/Layout';
-import { IconBack, IconBad, IconBan, IconCheck, IconEye, IconHistory, IconLock, IconReset, IconSend, IconShield, IconSpark, IconStop, IconWrench, type IconType } from '@/components/icons';
+import { IconBack, IconBad, IconBan, IconCheck, IconEye, IconHistory, IconLock, IconReset, IconSearch, IconSend, IconShield, IconSpark, IconStop, IconWrench, type IconType } from '@/components/icons';
 import { post } from '@/lib/api';
 import { dateTime, fmt } from '@/lib/format';
 import { CommandExplain } from '@/components/CommandExplain';
@@ -158,10 +158,12 @@ function Detail({ id }: { id: number }) {
   const name = servers.data?.find((x) => x.id === id)?.name ?? `server ${id}`;
   return (
     <>
-      <PageHead title={`Chat: ${name}`} icon={IconSpark}>
+      <div className="chat-head">
+        <h1><IconSpark size={18} aria-hidden />{`Chat: ${name}`}</h1>
+        <div className="grow" />
         <Button icon={IconHistory} aria-pressed={riwayat} onClick={() => { setRiwayat(!riwayat); setPast(null); }}>{riwayat ? 'Kembali ke chat' : 'Riwayat'}</Button>
-        <Link to="/chat">Semua server</Link>
-      </PageHead>
+        <Link to="/chat" className="chat-back">Semua server</Link>
+      </div>
       {!riwayat ? <Async query={query}>{(d) => <ChatBody serverId={id} d={d} />}</Async>
         : past ? <Past sid={past} onBack={() => setPast(null)} onContinued={() => { setPast(null); setRiwayat(false); }} />
         : <History serverId={id} onOpen={setPast} />}
@@ -169,16 +171,49 @@ function Detail({ id }: { id: number }) {
   );
 }
 
-export function ChatPage() {
-  const param = useParams().id, servers = useQuery(q.servers());
-  if (param) return <Detail id={Number(param)} />;
+const RECENT_KEY = 'aiops.chat.recent';
+const readRecent = (): number[] => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => Number.isInteger(x)) : []; } catch { return []; } };
+const DOT: Record<string, string> = { ok: 'ok', peringatan: 'warn', 'tidak terjangkau': 'bad', belum: 'mute' };
+
+/** Daftar server di kiri: cari, titik status, dan yang terakhir dibuka di atas. */
+function ServerPicker({ servers, current }: { servers: Server[]; current: number | null }) {
+  const [search, setSearch] = useState(''), [recent, setRecent] = useState<number[]>(readRecent);
+  useEffect(() => {
+    if (current === null) return;
+    const next = [current, ...readRecent().filter((x) => x !== current)].slice(0, 20); setRecent(next);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* tanpa penyimpanan: urutan tidak diingat */ }
+  }, [current]);
+  const rank = (id: number) => { const i = recent.indexOf(id); return i < 0 ? 99 : i; };
+  const needle = search.trim().toLowerCase();
+  const list = servers.filter((s) => !needle || `${s.name} ${s.host}`.toLowerCase().includes(needle)).sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
   return (
-    <>
-      <PageHead title="Chat per server" icon={IconSpark} />
-      <Hint icon={IconShield}><span>Tiap server punya sesi chat sendiri. Setiap perintah yang diusulkan asisten dinilai dulu oleh model audit; yang berbahaya atau keluar konteks langsung menghentikan sesi.</span></Hint>
-      <Async query={servers}>{(list) => list.length
-        ? <List>{list.map((sv) => <Item key={sv.id} title={sv.name} sub={[`${sv.username}@${sv.host}`]} to={`/chat/${sv.id}`} />)}</List>
-        : <Empty>Belum ada server. Tambahkan di menu Server.</Empty>}</Async>
-    </>
+    <aside className="chat-side" aria-label="Daftar server">
+      <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label="Cari server" placeholder="Cari server..." value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+      <nav>
+        {list.map((s) => (
+          <Link key={s.id} to={`/chat/${s.id}`} className={s.id === current ? 'on' : ''} aria-current={s.id === current ? 'page' : undefined}>
+            <span className={`dot ${DOT[s.last_status] ?? 'mute'}`} aria-hidden /><span className="nm"><b>{s.name}</b><small>{s.username}@{s.host}</small></span>
+          </Link>
+        ))}
+        {!list.length && <div className="lbl" style={{ padding: 10 }}>Tidak ada server yang cocok.</div>}
+      </nav>
+    </aside>
+  );
+}
+
+export function ChatPage() {
+  const param = useParams().id, servers = useQuery(q.servers()), current = param ? Number(param) : null;
+  return (
+    <div className={`chatshell${current !== null ? ' has-sel' : ''}`}>
+      <Async query={servers}>{(list) => list.length ? <ServerPicker servers={list} current={current} /> : <Empty>Belum ada server. Tambahkan di menu Server.</Empty>}</Async>
+      <main className="chat-main">
+        {current !== null ? <Detail key={current} id={current} /> : (
+          <>
+            <PageHead title="Chat per server" icon={IconSpark} />
+            <Hint icon={IconShield}><span>Pilih server di sebelah kiri untuk mulai. Tiap server punya sesi chat sendiri. Setiap perintah yang diusulkan asisten dinilai dulu oleh model audit; yang berbahaya atau keluar konteks langsung menghentikan sesi.</span></Hint>
+          </>
+        )}
+      </main>
+    </div>
   );
 }

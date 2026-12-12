@@ -19,12 +19,12 @@ export function NewTaskAnywhere({ open, onClose }: { open: boolean; onClose: () 
   return (
     <Modal open={open} onClose={onClose}>
       {!serverId ? <Empty>Belum ada server. Tambahkan server dulu di halaman Server.</Empty> : (
-        <>
+        <div className="form">
           <ModalTitle><IconTimer size={16} aria-hidden />Tugas pemeliharaan baru</ModalTitle>
           <Field label="Untuk server"><select value={serverId} onChange={(e) => setPicked(e.target.value)} aria-label="Untuk server">{list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           <TaskForm key={serverId} serverId={serverId} onClose={onClose} bare />
           <TemplatePicker serverId={serverId} />
-        </>
+        </div>
       )}
     </Modal>
   );

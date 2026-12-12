@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { mockApi, renderWithProviders } from '@/test/utils';
@@ -109,5 +109,25 @@ describe('halaman Chat', () => {
     mockApi({ ...base, 'GET /api/servers/7/chat': { body: { session: session(), messages: [], commands: [], roles: { chat: true, audit: false } } } });
     page();
     expect(await screen.findByText(/Peran Audit belum diatur/)).toBeInTheDocument(); expect(screen.getByLabelText('Pesan')).toBeDisabled();
+  });
+});
+
+describe('ChatPage: daftar server di kiri', () => {
+  const servers = [{ id: 7, name: 'vm-uji', host: '10.0.0.9', username: 'ubuntu', last_status: 'ok' }, { id: 8, name: 'srv-bgso', host: '10.0.0.8', username: 'root', last_status: 'tidak terjangkau' }];
+  const open = (route: string) => renderWithProviders(<Routes><Route path="/chat" element={<ChatPage />} /><Route path="/chat/:id" element={<ChatPage />} /></Routes>, { route });
+  beforeEach(() => { try { localStorage.clear(); } catch { /* abaikan */ } });
+  it('tanpa server terpilih: daftar dan petunjuk; pencarian menyaring; server terpilih ditandai dan yang terakhir dibuka naik ke atas', async () => {
+    mockApi({ 'GET /api/servers': { body: servers } });
+    open('/chat');
+    expect(await screen.findByText(/Pilih server di sebelah kiri/)).toBeInTheDocument();
+    const side = within(await screen.findByRole('complementary', { name: 'Daftar server' }));
+    expect(side.getAllByRole('link').map((a) => a.textContent)).toEqual([expect.stringContaining('srv-bgso'), expect.stringContaining('vm-uji')]);   // urut nama
+    await userEvent.type(side.getByLabelText('Cari server'), 'vm'); expect(side.getAllByRole('link')).toHaveLength(1);
+  });
+  it('server terpilih ditandai aktif dan diingat sebagai yang terakhir dibuka', async () => {
+    mockApi({ 'GET /api/servers': { body: servers }, 'GET /api/servers/7/chat': { body: { session: session(), messages: [], commands: [], roles: { chat: true, audit: true }, resumable: false } } });
+    open('/chat/7');
+    expect(await screen.findByRole('link', { name: /vm-uji/ })).toHaveAttribute('aria-current', 'page');
+    expect(JSON.parse(localStorage.getItem('aiops.chat.recent')!)).toEqual([7]);
   });
 });

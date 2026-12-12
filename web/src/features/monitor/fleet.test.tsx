@@ -34,33 +34,35 @@ const api = (over: Record<string, any> = {}) => mockApi({
   ...over
 });
 const page = () => renderWithProviders(<Routes><Route path="/monitor" element={<FleetPage />} /><Route path="/monitor/:id" element={<p>rinci server</p>} /></Routes>, { route: '/monitor' });
+const table = () => screen.getByRole('table', { name: 'Status semua server' });
+const row = (name: string) => within(table()).getByText(name, { selector: 'b' }).closest('tr') as HTMLElement;
+
 const stream = () => within(screen.getByLabelText('Peringatan'));
 const titles = () => Array.from(document.querySelectorAll('.galert-title')).map((e) => e.textContent);
 
 describe('Monitor semua server: ringkasan atas', () => {
-  it('vonis armada, kartu tingkat dengan sebarannya, dan kartu server', async () => {
+  it('vonis armada, kartu tingkat dengan sebarannya, dan tabel server', async () => {
     api(); page();
     expect(await screen.findByText(/1 dari 4 server tidak terjangkau/)).toBeInTheDocument();
     const sev = within(screen.getByLabelText('Jumlah peringatan menurut tingkat'));
-    expect(sev.getByRole('button', { name: /^Critical/ })).toHaveTextContent('1 di srv-mati'); expect(sev.getByRole('button', { name: /^Critical/ })).toHaveTextContent('Respon segera');
+    expect(sev.getByRole('button', { name: /^Critical/ })).toHaveTextContent('1 di srv-mati');
     expect(sev.getByRole('button', { name: /^Major/ })).toHaveTextContent('1 di srv-disk');
     expect(sev.getByRole('button', { name: /^Info/ })).toHaveTextContent('1 di srv-sehat');
-    const cards = within(screen.getByLabelText('Status semua server'));
-    expect(cards.getByText('1 Crit')).toBeInTheDocument(); expect(cards.getByText('1 Major')).toBeInTheDocument(); expect(cards.getByText('1 Minor')).toBeInTheDocument();
-    expect(cards.getByText('MATI')).toBeInTheDocument(); expect(cards.getByText('SEHAT')).toBeInTheDocument(); expect(cards.getByText('BELUM DIPERIKSA')).toBeInTheDocument();
+    const t = within(table());
+    expect(t.getByText('1 Crit')).toBeInTheDocument(); expect(t.getByText('1 Major')).toBeInTheDocument(); expect(t.getByText('1 Minor')).toBeInTheDocument();
+    expect(t.getByText('Mati')).toBeInTheDocument(); expect(t.getByText('Sehat')).toBeInTheDocument(); expect(t.getByText('Belum diperiksa')).toBeInTheDocument();
+    expect(Array.from(table().querySelectorAll('tbody tr')).map((r) => r.querySelector('b')?.textContent)).toEqual(['srv-mati', 'srv-disk', 'srv-baru', 'srv-sehat']);   // yang paling butuh perhatian di atas
   });
-  it('kartu server tidak menampilkan bar metrik (datanya belum tentu ada); waktu pemeriksaan selalu tampil', async () => {
-    api(); page();
-    const card = (await screen.findByRole('button', { name: /Fokus ke srv-disk/ })).closest('.gcard') as HTMLElement;
-    expect(card).not.toHaveTextContent('Disk'); expect(card).not.toHaveTextContent('Memori'); expect(card).not.toHaveTextContent('I/O');
-    expect(card).toHaveTextContent(/diperiksa/i); expect(card).toHaveTextContent('1 Major');
+  it('baris server tidak menampilkan bar metrik (datanya belum tentu ada); waktu pemeriksaan selalu tampil', async () => {
+    api(); page(); await screen.findByRole('table', { name: 'Status semua server' });
+    const disk = row('srv-disk');
+    expect(disk).not.toHaveTextContent('Memori'); expect(disk).not.toHaveTextContent('I/O');
+    expect(disk).toHaveTextContent(/diperiksa/i); expect(disk).toHaveTextContent('1 Major');
   });
-  it('peran dan OS dari Inventaris tampil bila ada, dan kosong bila belum diisi', async () => {
-    api(); page();
-    const sehat = (await screen.findByRole('button', { name: /Fokus ke srv-sehat/ })).closest('.gcard') as HTMLElement;
-    expect(sehat).toHaveTextContent('Web publik'); expect(sehat).toHaveTextContent('Debian 12'); expect(sehat).toHaveTextContent(/diperiksa/i);
-    const disk = screen.getByRole('button', { name: /Fokus ke srv-disk/ }).closest('.gcard') as HTMLElement;
-    expect(disk).not.toHaveTextContent('Debian'); expect(disk).toHaveTextContent(/diperiksa/i);   // waktu pemeriksaan selalu tampil, supaya data lama terlihat lama
+  it('peran dan OS tampil bila ada, dan kosong bila belum diisi', async () => {
+    api(); page(); await screen.findByRole('table', { name: 'Status semua server' });
+    expect(row('srv-sehat')).toHaveTextContent('Web publik'); expect(row('srv-sehat')).toHaveTextContent('Debian 12'); expect(row('srv-sehat')).toHaveTextContent(/diperiksa/i);
+    expect(row('srv-disk')).not.toHaveTextContent('Debian'); expect(row('srv-disk')).toHaveTextContent(/diperiksa/i);   // waktu pemeriksaan selalu tampil, supaya data lama terlihat lama
   });
   it('tanpa server: pesan kosong', async () => {
     api({ 'GET /api/fleet': { body: { servers: [] } } }); page();
@@ -121,13 +123,14 @@ describe('Monitor semua server: aliran peringatan', () => {
 });
 
 describe('Monitor semua server: fokus ke satu server', () => {
-  it('klik kartu memfokuskan: peringatan hanya server itu, kartu lain meredup, ada tautan rincian; klik lagi mengembalikan', async () => {
+  it('klik baris memfokuskan: peringatan hanya server itu, baris ditandai, ada tautan rincian; klik lagi mengembalikan', async () => {
     api(); page();
-    await userEvent.click(await screen.findByRole('button', { name: /Fokus ke srv-disk/ }));
+    await screen.findByRole('table', { name: 'Status semua server' });
+    await userEvent.click(row('srv-disk'));
     expect(screen.getByText(/Perlu ditangani di srv-disk/)).toBeInTheDocument(); expect(titles()).toEqual(['Disk hampir penuh', 'Memori rendah']);
     expect(screen.getByRole('link', { name: /Buka rincian server/ })).toHaveAttribute('href', '/monitor/3');
-    expect((screen.getByRole('button', { name: /Fokus ke srv-mati/ }).closest('.gcard'))!.className).toContain('dim');
-    await userEvent.click(screen.getByRole('button', { name: /Batalkan fokus srv-disk/ }));
+    expect(row('srv-disk').className).toContain('sel'); expect(row('srv-mati').className).not.toContain('sel');
+    await userEvent.click(row('srv-disk'));
     expect(screen.getByText(/stream insiden lintas server/)).toBeInTheDocument();
   });
   it('pilihan di header sama dengan klik kartu', async () => {
@@ -136,12 +139,11 @@ describe('Monitor semua server: fokus ke satu server', () => {
     expect(titles()).toEqual(['Server tidak terjangkau']);
     expect(screen.getByRole('button', { name: 'Periksa server ini' })).toBeInTheDocument();
   });
-  it('tampilan Kotak: satu kotak per server, nama terbaca pembaca layar, klik memfokuskan', async () => {
-    api(); page();
-    await userEvent.click(await screen.findByRole('button', { name: 'Kotak' }));
-    const cell = screen.getByRole('button', { name: /srv-mati, Tidak terjangkau, Server tidak terjangkau/ });
-    await userEvent.click(cell);
-    expect(screen.getByText(/Perlu ditangani di srv-mati/)).toBeInTheDocument();
+  it('cari dan filter "perlu dilihat" menyaring tabel; Reset mengembalikan', async () => {
+    api(); page(); await screen.findByRole('table', { name: 'Status semua server' });
+    await userEvent.selectOptions(screen.getByLabelText('Filter tampilan'), 'bad'); expect(within(table()).queryByText('srv-sehat')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Cari server'), 'disk'); expect(table().querySelectorAll('tbody tr')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' })); expect(table().querySelectorAll('tbody tr')).toHaveLength(4);
   });
 });
 
@@ -203,13 +205,13 @@ describe('Monitor semua server: agen, hitungan normal, dan ringkasan Minor', () 
     srv(1, 'srv-agen', 'ok', { agent: { online: false, last_seen: Date.now() - 2 * 86400_000, version: '1.0.0' }, checks: { total: 9, ok: 4 } }),
     srv(2, 'srv-ssh', 'ok', { last_seen: Date.now() - 60_000 })
   ];
-  it('pil agen menghitung yang online; kartu server beragen menyebut push terakhir dan hitungan Normal', async () => {
+  it('pil agen menghitung yang online; kartu server beragen menyebut kiriman terakhir agen dan hitungan Normal', async () => {
     api({ 'GET /api/fleet': { body: { servers: WITH_AGENT } } }); page();
     expect(await screen.findByText('Agen: 0 online dari 1 terpasang')).toBeInTheDocument();
-    const agen = screen.getByRole('button', { name: /Fokus ke srv-agen/ }).closest('.gcard') as HTMLElement;
-    expect(agen).toHaveTextContent('Push terakhir'); expect(agen).toHaveTextContent('agen offline'); expect(agen).toHaveTextContent('4 Normal');
-    const ssh = screen.getByRole('button', { name: /Fokus ke srv-ssh/ }).closest('.gcard') as HTMLElement;
-    expect(ssh).toHaveTextContent('Diperiksa'); expect(ssh).not.toHaveTextContent('Push terakhir'); expect(ssh).not.toHaveTextContent('Normal'); expect(ssh).toHaveTextContent('0 insiden');
+    await screen.findByRole('table', { name: 'Status semua server' }); const agen = row('srv-agen');
+    expect(agen).toHaveTextContent('mengirim 2 hari lalu'); expect(agen).toHaveTextContent('agen mati'); expect(agen).toHaveTextContent('4 normal dari 9');
+    const ssh = row('srv-ssh');
+    expect(ssh).toHaveTextContent('diperiksa'); expect(ssh).not.toHaveTextContent('mengirim'); expect(ssh).not.toHaveTextContent('normal dari'); expect(ssh).toHaveTextContent('0 insiden');
   });
   it('tanpa agen: pil menyebut belum ada agen', async () => {
     api(); page();

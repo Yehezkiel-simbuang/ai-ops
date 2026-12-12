@@ -9,7 +9,7 @@ export interface Column<T> { id: string; header: string; cell: (row: T) => React
 
 interface Props<T> {
   rows: T[]; columns: Array<Column<T>>; rowKey: (row: T) => string | number; empty: ReactNode;
-  onRowClick?: (row: T) => void; pageSizes?: number[]; defaultSize?: number; defaultSort?: { id: string; dir: SortDir };
+  onRowClick?: (row: T) => void; rowClass?: (row: T) => string | undefined; pageSizes?: number[]; defaultSize?: number; defaultSort?: { id: string; dir: SortDir };
   /** Berubah bila saringan berubah; tabel kembali ke halaman 1. */
   resetKey?: string; storageKey?: string; label: string;
 }
@@ -18,7 +18,7 @@ const readSize = (key: string | undefined, fallback: number, allowed: number[]):
   try { const n = Number(key ? localStorage.getItem(key) : null); return allowed.includes(n) ? n : fallback; } catch { return fallback; }
 };
 
-export function DataGrid<T>({ rows, columns, rowKey, empty, onRowClick, pageSizes = [10, 25, 50, 100], defaultSize = 10, defaultSort, resetKey = '', storageKey, label }: Props<T>) {
+export function DataGrid<T>({ rows, columns, rowKey, empty, onRowClick, rowClass, pageSizes = [10, 25, 50, 100], defaultSize = 10, defaultSort, resetKey = '', storageKey, label }: Props<T>) {
   const [sort, setSort] = useState<{ id: string; dir: SortDir } | null>(defaultSort ?? null), [page, setPage] = useState(1), [size, setSize] = useState(() => readSize(storageKey, defaultSize, pageSizes));
   useEffect(() => { setPage(1); }, [resetKey, size, sort]);
   const col = columns.find((c) => c.id === sort?.id), sorted = useMemo(() => sortRows(rows, col?.sort, sort?.dir ?? 'asc'), [rows, col, sort]), view = paginate(sorted, page, size);
@@ -38,7 +38,7 @@ export function DataGrid<T>({ rows, columns, rowKey, empty, onRowClick, pageSize
             );
           })}</tr></thead>
           <tbody>{view.items.map((r) => (
-            <tr key={rowKey(r)} className={onRowClick ? 'click' : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+            <tr key={rowKey(r)} className={[onRowClick ? 'click' : '', rowClass?.(r) ?? ''].filter(Boolean).join(' ') || undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}>
               {columns.map((c) => <td key={c.id} className={c.className} data-label={c.header}>{c.cell(r)}</td>)}
             </tr>
           ))}</tbody>

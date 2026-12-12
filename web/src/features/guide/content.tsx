@@ -63,7 +63,7 @@ export const SECTIONS: GuideSection[] = [
           <li>Tekan <b>Uji koneksi</b>. Bila muncul sistem operasi server, selesai.</li>
           <li>Isi model AI di <b>Pengaturan</b> bila ingin rekomendasi dan setup oleh AI (bagian 5).</li>
         </ol>
-        <p>Selain server SSH, ada <b>Layanan</b> untuk situs/API tanpa server (bagian 7), serta <b>Arsitektur</b> dan <b>Uji beban</b> (bagian 8).</p>
+        <p>Selain server SSH, ada <b>Layanan</b> untuk situs/API tanpa server (bagian 7), serta <b>Uji beban</b> (bagian 8).</p>
         <Note>Semua perubahan pada server menunggu persetujuan Anda. Perintah baca berjalan otomatis, perintah yang mengubah sesuatu butuh klik setuju, perintah merusak diblokir.</Note>
       </>
     )
@@ -222,12 +222,10 @@ export const SECTIONS: GuideSection[] = [
     )
   },
   {
-    id: 'lab', title: 'Arsitektur dan uji beban',
+    id: 'lab', title: 'Uji beban',
     body: (
       <>
         <ul>
-          <li><b>Arsitektur:</b> lab seperti permainan. Pilih proyek, tambah komponen (Redis, load balancer, replika, HA), ubah beban, dan lihat animasinya. Panel "Potensi bottleneck" menunjukkan komponen mana yang jenuh lebih dulu. Ini model, bukan kenyataan: pakai untuk membandingkan pilihan, bukan meramal angka.</li>
-          <li><b>Asumsi</b> (tab di lab): parameter yang masih tebakan. Tombol AI membaca berkas konfigurasi proyek dan mengusulkan nilai beserta keyakinan dan buktinya. Hanya untuk proyek dari folder (butuh <code>PROJECTS_DIR</code> di <code>.env</code>).</li>
           <li><b>Uji beban:</b> pengujian nyata dengan pembangkit beban ke server <b>non-produksi</b> Anda. Aplikasi menolak alamat publik kecuali Anda daftarkan sendiri. Tombol AI menjelaskan angkanya.</li>
         </ul>
         <Hint icon={IconAlert}>Jangan pernah mengarahkan uji beban ke server produksi atau milik orang lain. Itu setara serangan DoS.</Hint>

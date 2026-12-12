@@ -53,7 +53,7 @@ export function MaintenanceGrid({ rows, searching }: { rows: MaintenanceTask[]; 
     { id: 'when', header: 'Jadwal', sort: (t) => t.every_days ?? Number.MAX_SAFE_INTEGER, cell: (t) => <span className="lbl">{taskWhen(t)}</span> },
     { id: 'due', header: 'Jatuh tempo', sort: (t) => t.due_at, cell: (t) => <>{taskBadges(t)}</> },
     { id: 'status', header: 'Status', sort: (t) => STATUS_ORDER[t.status] ?? 9, cell: (t) => t.status },
-    { id: 'act', header: 'Aksi', cell: (t) => <div className="row"><TaskActions t={t} /></div> }
+    { id: 'act', header: 'Aksi', className: 'act-col', cell: (t) => <TaskActions t={t} /> }
   ];
   return (
     <>
