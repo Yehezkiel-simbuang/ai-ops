@@ -152,27 +152,6 @@ export interface NewChannel { type: ChannelType; name: string; min_level: Notify
 
 // ---------- inventaris
 export type Environment = 'prod' | 'staging' | 'dev' | 'lab' | 'other';
-export interface InventoryRow {
-  id: number; name: string; host: string; port: number; username: string; os_info: string; primary_address: string | null; purpose: string; tags: string[]; owner: string;
-  environment: Environment; overdue: number; next_due: number | null; credentials: number; rotation_due: number;
-}
-export interface Address { label: string; kind?: string; address: string; is_primary: boolean; notes: string }
-export interface ServiceDoc { name: string; port: number | null; protocol: string; url: string; notes: string }
-export interface Dependency { id: number; name?: string; note: string }
-export interface ServerFacts {
-  os?: string; cpu_cores?: number; cpu_model?: string; ram_mb?: number; disk_root?: string; kernel?: string; uptime_d?: number | null; updates?: number | null;
-  reboot_required?: boolean; ports?: string[]; tools?: string[];
-}
-export interface ServerProfile {
-  server: Server & { purpose: string; environment: Environment; tags: string[]; location: string; owner: string; runbook: string; facts: ServerFacts | null; facts_at: number | null };
-  addresses: Address[]; services: ServiceDoc[]; depends: Dependency[]; dependents: Dependency[];
-  counts: { credentials: number; tasks: number; overdue: number };
-}
-export interface ProfileInput {
-  purpose: string; owner: string; location: string; tags: string[]; environment: Environment; runbook: string;
-  addresses: Address[]; services: ServiceDoc[]; dependsOn: Array<{ id: number; note: string }>;
-}
-export interface FactsResult { suggestions: { addresses: unknown[] } }
 
 export type CredentialKind = 'ssh' | 'password' | 'database' | 'web' | 'api_key' | 'ssh_key' | 'other';
 export interface Credential {

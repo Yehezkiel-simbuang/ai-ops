@@ -51,11 +51,10 @@ COPY server/package.json ./package.json
 COPY server/migrations ./migrations
 COPY --from=web /build/web/dist ./public
 COPY --from=agent /out ./agent-bin
-# simulator (CommonJS, tanpa dependensi): analyzer proyek, mesin simulasi, komponen eksperimen, dan worker lab (halaman Arsitektur + rencana dari folder proyek)
-COPY simulator/src/patch.js simulator/src/engine.js simulator/src/recommend.js simulator/src/bench.js simulator/src/load.js simulator/src/components.js simulator/src/lab.js simulator/src/sensitivity.js simulator/src/failures.js simulator/src/rng.js ./legacy/src/
-COPY simulator/tools/analyze.js simulator/tools/benchmark.js simulator/tools/pipeline.js simulator/tools/lab-worker.js ./legacy/tools/
+# simulator (CommonJS, tanpa dependensi): analyzer proyek dan mesin simulasi untuk rencana setup dari folder proyek
+COPY simulator/src/patch.js simulator/src/engine.js simulator/src/recommend.js simulator/src/bench.js ./legacy/src/
+COPY simulator/tools/analyze.js simulator/tools/benchmark.js simulator/tools/pipeline.js ./legacy/tools/
 COPY simulator/tools/analyze ./legacy/tools/analyze
-COPY simulator/architectures ./legacy/architectures
 RUN echo '{"type":"commonjs"}' > ./legacy/package.json
 USER aiops
 EXPOSE 4317

@@ -14,7 +14,7 @@ AI Ops adalah aplikasi web yang dijalankan sendiri (self-hosted) untuk orang yan
 | Lupa mana server yang belum dipatch atau perlu reboot. | Daftar server yang perlu dipelihara, diurutkan dari yang paling mendesak, lengkap dengan CVE yang sedang dieksploitasi. |
 | Patch dipasang tanpa tahu dampaknya. | Rencana patch dengan perkiraan layanan yang terdampak, persetujuan per langkah, dan cara mundur. |
 | Tidak yakin arsitektur kuat menahan beban. | Pasang sungguhan di server uji (Playground) dan ukur dengan k6. |
-| Kredensial dan dokumentasi server tersebar. | Inventaris dan vault terenkripsi dalam satu tempat. |
+| Kredensial dan dokumentasi server tersebar. | Vault kredensial terenkripsi dengan pengingat rotasi, di halaman Server. |
 
 ## Cara kerjanya
 
@@ -60,9 +60,8 @@ AI Ops adalah aplikasi web yang dijalankan sendiri (self-hosted) untuk orang yan
 - **Diagnosis dan tuning**: diagnosis umum, tuning MySQL dan PostgreSQL, tinjau web server dan host Docker.
 - Templat pemasangan tidak menebak: bagian `[ISI: ...]` (domain, repositori, port, alamat klien) wajib Anda isi. Rahasia dibangkitkan acak dan disimpan di berkas terbatas, tidak pernah tampil di perintah atau keluaran.
 
-### Inventaris dan vault
-- Dokumentasi tiap server: fungsi, pemilik, alamat, layanan dan port, ketergantungan antarserver, runbook, dan fakta otomatis (OS, kernel, CPU, RAM, disk).
-- **Vault kredensial** terenkripsi, dengan riwayat versi, pengingat rotasi, dan tanggal kedaluwarsa.
+### Vault kredensial dan pemeliharaan
+- **Vault kredensial** (tab Kredensial di halaman Server): terenkripsi, dengan riwayat versi, pengingat rotasi, dan tanggal kedaluwarsa.
 
 ### Menguji beban
 - **Playground**: pasang susunan Docker Compose sungguhan di server uji lewat halaman penyusun (pilih contoh, rakit dari image aplikasi Anda, atau tempel YAML), lalu copot bila selesai.
@@ -105,7 +104,7 @@ Buka **http://localhost:4317** dan masuk dengan pengguna `admin`, password `1234
 3. **Pasang agen** di server (menu Server, ikon Agen): salin skrip pemasangannya dan jalankan di server sebagai root. Dari sini pemantauan, insiden, dan saran patch berjalan sendiri.
 4. **Atur batas** di **Standar**, dan saluran notifikasi di **Pengaturan**.
 5. **Minta agen bekerja.** Buka **Setup**, pilih templat atau tulis tujuan, lalu setujui langkah demi langkah.
-6. **Rawat.** Buka **Inventaris, tab Pemeliharaan** untuk melihat server yang perlu dipatch dan menyiapkan rencana patch.
+6. **Rawat.** Buka **Pemeliharaan** untuk melihat server yang perlu dipatch dan menyiapkan rencana patch.
 
 Halaman **Ringkasan** menampilkan kondisi seluruh server, dan yang butuh tindakan Anda ada di bagian paling atas.
 

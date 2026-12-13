@@ -1,9 +1,7 @@
-// Dokumentasi server: profil, pencarian inventaris, vault kredensial (enkripsi, ungkap dengan konfirmasi, versi, rotasi, pembangkit),
-// fakta dari server, ekspor tanpa rahasia, pemeliharaan, dan ringkasan harian.
+// Vault kredensial (enkripsi, ungkap dengan konfirmasi, versi, rotasi, pembangkit), pemeliharaan, dan ringkasan harian.
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as Docs from '../src/docs.js';
 import * as Maint from '../src/maintenance.js';
 import * as Servers from '../src/servers.js';
 import * as Vault from '../src/vault.js';
@@ -52,40 +50,6 @@ describe('pembangkit password dan username', () => {
   });
 });
 
-describe('profil dan inventaris', () => {
-  it('menyimpan fungsi, lingkungan, tag, alamat (satu utama), layanan, dan dependensi', async () => {
-    const r = await h.call('PUT', `/api/servers/${a}/profile`, { purpose: 'Database MySQL aplikasi web', environment: 'prod', tags: ['Database', 'MySQL', 'webapp', 'webapp'], location: 'Rak 2 / Proxmox pve-01 VMID 121', owner: 'Tim NOC',
-      runbook: 'Restart hanya di luar jam kerja.', addresses: [{ label: 'LAN', address: '10.0.0.21' }, { label: 'Mgmt', address: '10.9.0.21', is_primary: true }, { label: 'DNS', address: 'db1.lan', kind: 'hostname' }], services: [{ name: 'MySQL', port: 3306, notes: 'hanya dari 10.0.0.0/24' }, { name: 'node_exporter', port: '9100' }], dependsOn: [{ id: b, note: 'autentikasi RADIUS' }] });
-    expect(r.status).toBe(200); const p = r.json;
-    expect(p.server).toMatchObject({ purpose: 'Database MySQL aplikasi web', environment: 'prod', location: 'Rak 2 / Proxmox pve-01 VMID 121', owner: 'Tim NOC' }); expect(p.server.tags).toEqual(['database', 'mysql', 'webapp']);
-    expect(p.addresses.filter((x: any) => x.is_primary)).toHaveLength(1); expect(p.addresses[0].address).toBe('10.9.0.21'); expect(p.services.map((s: any) => s.port)).toEqual([3306, 9100]); expect(p.depends[0]).toMatchObject({ id: b, name: 'srv-auth' });
-    expect((await h.call('GET', `/api/servers/${b}/profile`)).json.dependents[0].name).toBe('srv-app-db');
-  });
-  it('validasi: IP salah, MAC salah, lingkungan salah, port salah, dependensi tidak ada; perubahan tidak parsial', async () => {
-    expect((await h.call('PUT', `/api/servers/${a}/profile`, { addresses: [{ address: '999.1.1.1', kind: 'ip' }] })).status).toBe(400);
-    expect((await h.call('PUT', `/api/servers/${a}/profile`, { addresses: [{ address: 'zz:zz', kind: 'mac' }] })).status).toBe(400);
-    expect((await h.call('PUT', `/api/servers/${a}/profile`, { environment: 'production' })).status).toBe(400);
-    expect((await h.call('PUT', `/api/servers/${a}/profile`, { services: [{ name: 'x', port: 70000 }] })).status).toBe(400);
-    const before = (await h.call('GET', `/api/servers/${a}/profile`)).json.server.purpose;
-    expect((await h.call('PUT', `/api/servers/${a}/profile`, { purpose: 'TIDAK BOLEH TERSIMPAN', dependsOn: [{ id: 99999 }] })).status).toBe(400);
-    expect((await h.call('GET', `/api/servers/${a}/profile`)).json.server.purpose).toBe(before);
-    const self = await h.call('PUT', `/api/servers/${a}/profile`, { dependsOn: [{ id: a }, { id: b }] }); expect(self.json.depends.map((d: any) => d.id)).toEqual([b]);
-    expect((await h.call('GET', '/api/servers/99999/profile')).status).toBe(404);
-  });
-  it('pencarian: nama, IP, username kredensial, port layanan, tag, pemilik, lokasi; filter lingkungan', async () => {
-    await h.call('POST', `/api/servers/${b}/credentials`, { label: 'root AUTH', username: 'authsrv-admin', generate: true }); await h.call('PUT', `/api/servers/${b}/profile`, { purpose: 'FreeRADIUS autentikasi pelanggan', environment: 'staging', addresses: [{ address: '10.0.0.22' }] });
-    const find = async (q: string) => (await h.call('GET', `/api/inventory?q=${encodeURIComponent(q)}`)).json.map((r: any) => r.name);
-    expect(await find('webapp')).toEqual(['srv-app-db']); expect(await find('10.9.0.21')).toEqual(['srv-app-db']); expect(await find('authsrv-admin')).toEqual(['srv-auth']); expect(await find('3306')).toEqual(['srv-app-db']);
-    expect(await find('noc')).toEqual(['srv-app-db']); expect(await find('pve-01')).toEqual(['srv-app-db']); expect(await find('autentikasi')).toEqual(['srv-auth']); expect(await find('tidak-ada-xyz')).toEqual([]);
-    expect((await find('%')).length).toBe(0); expect(await find('_')).toEqual(['srv-app-db']);   // karakter LIKE di-escape: '%' tidak cocok dengan semua; '_' hanya cocok dengan garis bawah harfiah (node_exporter)
-    expect((await h.call('GET', '/api/inventory?env=staging')).json.map((r: any) => r.name)).toEqual(['srv-auth']); expect((await h.call('GET', '/api/inventory?tag=mysql')).json.map((r: any) => r.name)).toEqual(['srv-app-db']);
-    const row = (await h.call('GET', '/api/inventory?q=webapp')).json[0]; expect(row).toMatchObject({ primary_address: '10.9.0.21', credentials: 0, environment: 'prod' });
-  });
-  it("injeksi SQL lewat pencarian tidak berpengaruh", async () => {
-    const r = await h.call('GET', `/api/inventory?q=${encodeURIComponent("' OR 1=1; DROP TABLE servers;--")}`); expect(r.status).toBe(200); expect(r.json).toEqual([]); expect((await h.call('GET', '/api/servers')).json).toHaveLength(2);
-  });
-});
-
 describe('vault kredensial', () => {
   let cid = 0, secret = '';
   it('membuat dengan password otomatis: ditampilkan sekali, tidak pernah ada di daftar, terenkripsi di database', async () => {
@@ -124,49 +88,18 @@ describe('vault kredensial', () => {
   it('jatuh tempo rotasi dan kedaluwarsa ditandai', async () => {
     await h.db.exec('UPDATE credentials SET rotated_at=$1, expires_at=$2 WHERE id=$3', [Date.now() - 100 * DAY, Date.now() - DAY, cid]);
     const c = (await h.call('GET', `/api/servers/${a}/credentials`)).json[0]; expect(c.rotation_overdue).toBe(true); expect(c.expired).toBe(true); expect(c.age_days).toBeGreaterThanOrEqual(100);
-    expect((await h.call('GET', '/api/inventory?q=webapp')).json[0].rotation_due).toBe(1);
+    expect((await h.call('GET', '/api/overview')).json.rotationDue).toBeGreaterThanOrEqual(1);
   });
   it('validasi: label wajib, jenis dan port tidak valid; kredensial umum (tanpa server) dan pencarian vault', async () => {
     expect((await h.call('POST', `/api/servers/${a}/credentials`, { kind: 'password' })).status).toBe(400); expect((await h.call('POST', `/api/servers/${a}/credentials`, { label: 'x', kind: 'ngawur' })).status).toBe(400); expect((await h.call('POST', `/api/servers/${a}/credentials`, { label: 'x', port: 99999 })).status).toBe(400);
     expect((await h.call('POST', '/api/vault', { label: 'Panel Cloudflare', kind: 'web', username: 'noc@contoh.id', secret: 'x', url: 'https://dash.cloudflare.com' })).status).toBe(200);
-    expect((await h.call('GET', '/api/vault?q=cloudflare')).json.map((c: any) => c.label)).toEqual(['Panel Cloudflare']); expect((await h.call('GET', '/api/vault?q=authsrv-admin')).json[0].server_name).toBe('srv-auth');
+    expect((await h.call('GET', '/api/vault?q=cloudflare')).json.map((c: any) => c.label)).toEqual(['Panel Cloudflare']);
   });
   it('PUT parsial tidak menghapus field lain (regresi: port dan periode rotasi dulu ikut terhapus)', async () => {
     const c = (await h.call('POST', `/api/servers/${a}/credentials`, { label: 'Parsial', port: 2222, rotate_every_days: 45, notes: 'n', secret: 's' })).json.credential; const u = (await h.call('PUT', `/api/credentials/${c.id}`, { notes: 'baru' })).json;
     expect(u).toMatchObject({ port: 2222, rotate_every_days: 45, notes: 'baru' }); const cleared = (await h.call('PUT', `/api/credentials/${c.id}`, { port: null, rotate_every_days: '' })).json; expect(cleared.port).toBeNull(); expect(cleared.rotate_every_days).toBeNull(); await h.call('DELETE', `/api/credentials/${c.id}`);
   });
   it('menghapus kredensial', async () => { expect((await h.call('DELETE', `/api/credentials/${cid}`)).status).toBe(200); expect((await h.call('GET', `/api/servers/${a}/credentials`)).json).toHaveLength(0); expect((await h.db.query('SELECT 1 FROM credential_versions WHERE credential_id=$1', [cid]))).toHaveLength(0); });
-});
-
-describe('fakta otomatis dari server', () => {
-  it('parseFacts mengurai keluaran skrip', () => {
-    const f = Docs.parseFacts('os=Debian GNU/Linux 12\nkernel=6.1.0\ncpu_cores=8\nram_mb=16000\nip=eth0 10.0.0.21/24\nip=eth1 10.9.0.21/24\nport=22\nport=3306\nport=99999\nsvc=mysql.service\ntool=nginx\nupdates=12\nreboot_required=1\n');
-    expect(f).toMatchObject({ os: 'Debian GNU/Linux 12', cpu_cores: 8, ram_mb: 16000, updates: 12, reboot_required: true }); expect(f.ports).toEqual([22, 3306]); expect(f.services).toEqual(['mysql']); expect(f.ips).toHaveLength(2);
-  });
-  it('mengumpulkan fakta lewat SSH, menyimpan, dan menyarankan IP yang belum terdokumentasi', async () => {
-    Servers.setExec((async (_s: unknown, cmd: string) => { expect(cmd).toBe(Docs.FACTS_SCRIPT); return { exitCode: 0, stderr: '', ms: 1, timedOut: false, stdout: 'os=Debian GNU/Linux 12\nkernel=6.1.0\ncpu_cores=4\nram_mb=8000\nip=eth0 10.0.0.21/24\nip=eth2 192.168.50.7/24\nport=3306\nupdates=3\nreboot_required=0\n' }; }) as never);
-    const r = await h.call('POST', `/api/servers/${a}/facts`); expect(r.status).toBe(200); expect(r.json.facts.cpu_cores).toBe(4); expect(r.json.suggestions.addresses).toEqual(['10.0.0.21', '192.168.50.7'].filter((x) => x !== '10.0.0.21'));
-    const p = (await h.call('GET', `/api/servers/${a}/profile`)).json; expect(p.server.facts.ram_mb).toBe(8000); expect(p.server.os_info).toContain('Debian'); expect(p.server.facts_at).toBeTruthy();
-  });
-  it('skrip fakta murni baca-saja (lolos kebijakan perintah kecuali konstruksi shell majemuk) dan galat SSH dijelaskan', async () => {
-    expect(Docs.FACTS_SCRIPT).not.toMatch(/(^|[;|&]\s*|\$\()\s*(rm|reboot|shutdown|halt|poweroff)\s|apt-get (install|upgrade)|systemctl (restart|stop)/);
-    Servers.setExec((async () => ({ exitCode: 255, stdout: '', stderr: 'ssh: Permission denied (publickey)', ms: 1, timedOut: false })) as never);
-    const r = await h.call('POST', `/api/servers/${b}/facts`); expect(r.status).toBe(400); expect(r.json.error).toMatch(/SSH/);
-  });
-});
-
-describe('ekspor tanpa rahasia', () => {
-  it('Markdown memuat dokumentasi dan username tetapi tidak ada password apa pun', async () => {
-    await h.call('POST', `/api/servers/${a}/credentials`, { label: 'Panel admin', kind: 'web', username: 'admin', secret: 'RAHASIA-SANGAT-PENTING-987', url: 'https://db1.lan:8443' });
-    await Maint.addTemplates(a, ['os-update']);
-    const r = await h.app.inject({ method: 'GET', url: `/api/servers/${a}/export.md`, headers: { host: 'localhost', cookie: h.cookie } }); expect(r.statusCode).toBe(200); expect(r.headers['content-type']).toMatch(/markdown/); expect(r.headers['content-disposition']).toMatch(/srv-app-db\.md/);
-    expect(r.body).toContain('# srv-app-db'); expect(r.body).toContain('Database MySQL aplikasi web'); expect(r.body).toContain('10.9.0.21'); expect(r.body).toContain('Panel admin'); expect(r.body).toContain('admin'); expect(r.body).toContain('Pembaruan keamanan OS'); expect(r.body).toContain('Restart hanya di luar jam kerja.');
-    expect(r.body).not.toContain('RAHASIA-SANGAT-PENTING-987'); expect(r.body).not.toMatch(/secret_enc|v1:/);
-  });
-  it('CSV inventaris: kolom, escaping koma dan kutip, tanpa rahasia', async () => {
-    await h.call('PUT', `/api/servers/${b}/profile`, { purpose: 'Auth, "RADIUS" pelanggan' });
-    const r = await h.app.inject({ method: 'GET', url: '/api/inventory.csv', headers: { host: 'localhost', cookie: h.cookie } }); expect(r.statusCode).toBe(200); expect(r.body.split('\n')[0]).toContain('nama,alamat_utama'); expect(r.body).toContain('"Auth, ""RADIUS"" pelanggan"'); expect(r.body).not.toContain('RAHASIA-SANGAT');
-  });
 });
 
 describe('pemeliharaan', () => {
@@ -195,8 +128,8 @@ describe('pemeliharaan', () => {
     expect((await h.call('PUT', `/api/maintenance/${far.id}`, { title: 'T-jauh (ubah)', priority: 'rendah' })).json.title).toBe('T-jauh (ubah)'); expect((await h.call('PUT', `/api/maintenance/${far.id}`, { priority: 'ngawur' })).status).toBe(400);
     expect((await h.call('POST', `/api/servers/${a}/maintenance`, { title: '' })).status).toBe(400); expect((await h.call('POST', `/api/servers/${a}/maintenance`, { title: 'x', every_days: 99999 })).status).toBe(400); expect((await h.call('DELETE', `/api/maintenance/${far.id}`)).status).toBe(200);
   });
-  it('inventaris dan ringkasan menunjukkan pemeliharaan terlambat', async () => {
-    const row = (await h.call('GET', '/api/inventory?q=webapp')).json[0]; expect(row.overdue).toBeGreaterThanOrEqual(0); const ov = (await h.call('GET', '/api/overview')).json; expect(ov.maintenance).toHaveProperty('overdue'); expect(Array.isArray(ov.maintenance.top)).toBe(true); expect(ov.maintenance.top.length).toBeLessThanOrEqual(3); expect(ov.maintenance.top.length).toBe(Math.min(3, ov.maintenance.overdue)); expect(typeof ov.playgroundFailed).toBe('number'); expect(ov.rotationDue).toBeGreaterThanOrEqual(0);
+  it('ringkasan menunjukkan pemeliharaan terlambat', async () => {
+    const ov = (await h.call('GET', '/api/overview')).json; expect(ov.maintenance).toHaveProperty('overdue'); expect(Array.isArray(ov.maintenance.top)).toBe(true); expect(ov.maintenance.top.length).toBeLessThanOrEqual(3); expect(ov.maintenance.top.length).toBe(Math.min(3, ov.maintenance.overdue)); expect(typeof ov.playgroundFailed).toBe('number'); expect(ov.rotationDue).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -220,8 +153,8 @@ describe('ringkasan harian', () => {
 });
 
 describe('akses', () => {
-  it('semua rute dokumentasi, vault, dan pemeliharaan butuh sesi', async () => {
-    for (const [m, u] of [['GET', '/api/inventory'], ['GET', '/api/inventory.csv'], ['GET', '/api/vault'], ['POST', '/api/vault/generate'], ['GET', `/api/servers/${a}/profile`], ['GET', `/api/servers/${a}/credentials`], ['POST', '/api/credentials/1/reveal'], ['GET', '/api/maintenance'], ['GET', `/api/servers/${a}/export.md`]] as const)
+  it('semua rute vault dan pemeliharaan butuh sesi', async () => {
+    for (const [m, u] of [['GET', '/api/vault'], ['POST', '/api/vault/generate'], ['GET', `/api/servers/${a}/credentials`], ['POST', '/api/credentials/1/reveal'], ['GET', '/api/maintenance']] as const)
       expect((await h.call(m, u, m === 'POST' ? {} : undefined, { cookie: null })).status, `${m} ${u}`).toBe(401);
   });
 });

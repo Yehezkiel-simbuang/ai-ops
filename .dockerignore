@@ -9,5 +9,3 @@ secrets
 .env
 server/test
 docs
-
-simulator/bin

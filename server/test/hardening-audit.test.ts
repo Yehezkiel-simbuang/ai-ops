@@ -1,4 +1,4 @@
-// Perbaikan hasil audit keamanan: ekspor CSV, umur mutlak sesi, badan terkompresi, pembatas laju agen, penyamaran audit dan log, endpoint kesehatan.
+// Perbaikan hasil audit keamanan: umur mutlak sesi, badan terkompresi, pembatas laju agen, penyamaran audit dan log, endpoint kesehatan.
 import { gzipSync } from 'node:zlib';
 import express from 'express';
 import inject from 'light-my-request';
@@ -11,21 +11,6 @@ import { harness, login, type Harness } from './helpers.js';
 let h: Harness;
 beforeAll(async () => { h = await harness(); await login(h); });
 afterAll(async () => { await h.close(); });
-
-describe('ekspor CSV', () => {
-  it('sel yang diawali rumus (= + @ -) dinetralkan dengan apostrof; angka, tanda "-", dan teks biasa tidak berubah', async () => {
-    const id = (await h.call('POST', '/api/servers', { key_path: '/k', name: 'srv-csv', host: '10.4.4.4', username: 'ops' })).json.id as number;
-    await h.db.exec('UPDATE servers SET os_info=$1, location=$2, owner=$3 WHERE id=$4', ['=HYPERLINK("http://jahat.example","klik")', '@SUM(1+1)', '-cmd|calc', id]);
-    await h.db.exec("UPDATE servers SET purpose='-' WHERE id=$1", [id]);
-    const csv = await h.app.inject({ method: 'GET', url: '/api/inventory.csv', headers: { host: 'localhost', cookie: h.cookie } });
-    expect(csv.statusCode).toBe(200);
-    const row = csv.body.split('\n').find((l) => l.startsWith('srv-csv'))!;
-    expect(row).toContain(`"'=HYPERLINK(""http://jahat.example"",""klik"")"`); expect(row).toContain("'@SUM(1+1)"); expect(row).toContain("'-cmd|calc");
-    expect(row).not.toMatch(/(^|,)=HYPERLINK/); expect(row).not.toMatch(/,@SUM/);
-    expect(row.split(',')[0]).toBe('srv-csv');   // teks biasa utuh
-    expect(row).toMatch(/,-,/);   // penanda "-" tidak diberi apostrof
-  });
-});
 
 describe('umur mutlak sesi', () => {
   it('sesi yang lebih tua dari SESSION_MAX_DAYS ditolak walau masih dipakai (kedaluwarsa bergeser); yang lebih muda tetap sah', async () => {
