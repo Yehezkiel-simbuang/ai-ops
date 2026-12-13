@@ -17,11 +17,12 @@ import { NotifyOptIn } from '@/layout/useApprovalAlert';
 import { ApprovalCard } from './ApprovalCard';
 import { CommandExplain } from '@/components/CommandExplain';
 import { Collapsible, RichText } from '@/components/RichText';
+import { t } from '@/i18n';
 
 const STEP_ICON: Record<PlanStepStatus, [IconType, string]> = { pending: [IconTimer, 'pending'], running: [IconRefresh, 'running'], done: [IconOk, 'done'], failed: [IconBad, 'failed'], skipped: [IconClose, 'skipped'] };
-const CLASS_BADGE: Record<string, [Tone, IconType, string]> = { read: ['mute', IconEye, 'baca'], change: ['warn', IconWrench, 'ubah'] };
+const CLASS_BADGE: Record<string, [Tone, IconType, string]> = { read: ['mute', IconEye, t('setup.run.read')], change: ['warn', IconWrench, t('setup.run.change')] };
 const CMD_STATUS = (c: RunCommand): [Tone, string] => ({
-  done: ['ok', 'selesai'], failed: ['bad', `gagal (exit ${c.exit_code})`], running: ['acc', 'berjalan'], rejected: ['mute', 'ditolak'], blocked: ['bad', 'diblokir'], approved: ['acc', 'disetujui']
+  done: ['ok', t('setup.run.sDone')], failed: ['bad', t('setup.run.sFailed', { code: String(c.exit_code) })], running: ['acc', t('setup.run.sRunning')], rejected: ['mute', t('setup.run.sRejected')], blocked: ['bad', t('setup.run.blocked')], approved: ['acc', t('setup.run.sApproved')]
 } as Record<string, [Tone, string]>)[c.status] ?? ['mute', c.status];
 
 /** Tambahan sekali tekan; cukup untuk beberapa langkah lagi tanpa membuat anggaran terlalu longgar. */
@@ -35,7 +36,7 @@ function Plan({ run }: { run: Run }) {
   const n = run.steps.length, count = (s: PlanStepStatus) => run.steps.filter((x) => x.status === s).length;
   return (
     <div>
-      <h2><IconList size={16} aria-hidden />Rencana</h2>
+      <h2><IconList size={16} aria-hidden />{t('setup.run.plan')}</h2>
       {n ? (
         <>
           <Progress total={n} done={count('done')} running={count('running')} failed={count('failed')} />
@@ -49,15 +50,15 @@ function Plan({ run }: { run: Run }) {
             );
           })}</div>
         </>
-      ) : <div className="lbl">Tanpa rencana tertulis; agen menyusun sendiri dari tujuan.</div>}
-      <h2 className="mt"><IconGauge size={16} aria-hidden />Anggaran</h2>
-      <div className="lbl">Giliran {run.turns} dari {run.max_turns} | token {fmt(run.tokens)} dari {fmt(run.token_budget)}</div>
+      ) : <div className="lbl">{t('setup.run.noPlan')}</div>}
+      <h2 className="mt"><IconGauge size={16} aria-hidden />{t('setup.run.budget')}</h2>
+      <div className="lbl">{t('setup.run.budgetLine', { turns: run.turns, max: run.max_turns, tokens: fmt(run.tokens), budget: fmt(run.token_budget) })}</div>
     </div>
   );
 }
 
 function CommandCard({ c }: { c: RunCommand }) {
-  const [cTone, CIcon, cLabel] = CLASS_BADGE[c.class] ?? ['bad', IconBan, 'diblokir'] as [Tone, IconType, string];
+  const [cTone, CIcon, cLabel] = CLASS_BADGE[c.class] ?? ['bad', IconBan, t('setup.run.blocked')] as [Tone, IconType, string];
   const [sTone, sLabel] = CMD_STATUS(c);
   return (
     <div className={`card${c.status === 'blocked' ? ' blk' : ''}`}>
@@ -71,7 +72,7 @@ function CommandCard({ c }: { c: RunCommand }) {
         <pre className="cmd">{c.command}</pre>
         <CommandExplain explain={c.explain} open={c.status === 'pending_approval'} />
         {(c.status === 'blocked' || c.status === 'rejected') && <div className="lbl">{c.reason}</div>}
-        {(c.stdout || c.stderr) && <details><summary>Keluaran{c.exit_code != null ? ` (exit ${c.exit_code})` : ''}</summary><pre className="out">{(c.stdout || '') + (c.stderr ? `\n[stderr]\n${c.stderr}` : '')}</pre></details>}
+        {(c.stdout || c.stderr) && <details><summary>{t('setup.run.output')}{c.exit_code != null ? ` (exit ${c.exit_code})` : ''}</summary><pre className="out">{(c.stdout || '') + (c.stderr ? `\n[stderr]\n${c.stderr}` : '')}</pre></details>}
       </div>
     </div>
   );
@@ -98,28 +99,28 @@ export function turns(d: Pick<RunDetail, 'commands' | 'thoughts'>): Array<{ key:
 }
 
 function Timeline({ d }: { d: RunDetail }) {
-  const items = turns(d).map((t) => (
-    <div className="turn" key={t.key}>
-      {t.thought && <div className="thought">{t.thought.done ? `Selesai: ${t.thought.summary}` : t.thought.thought}</div>}
-      {t.command && (t.command.status === 'pending_approval' ? <ApprovalCard command={t.command} /> : <CommandCard c={t.command} />)}
+  const items = turns(d).map((u) => (
+    <div className="turn" key={u.key}>
+      {u.thought && <div className="thought">{u.thought.done ? t('setup.run.doneSummary', { summary: u.thought.summary }) : u.thought.thought}</div>}
+      {u.command && (u.command.status === 'pending_approval' ? <ApprovalCard command={u.command} /> : <CommandCard c={u.command} />)}
     </div>
   ));
-  if (!items.length) return <Empty>{d.run.status === 'draft' ? 'Belum dimulai. Tekan Mulai; agen akan membaca kondisi server dulu.' : 'Menunggu balasan model...'}</Empty>;
+  if (!items.length) return <Empty>{d.run.status === 'draft' ? t('setup.run.notStarted') : t('setup.run.waitingModel')}</Empty>;
   return <div className="tl">{items}</div>;
 }
 
 /** Arahan ke agen di tengah proses (mis. "pakai MySQL, bukan MariaDB"). Dibaca agen di giliran berikutnya dan lebih utama daripada rencana awal. */
 function NoteBox({ id, notes }: { id: string; notes: Array<{ ts: number; text: string }> }) {
   const [text, setText] = useState('');
-  const send = useAction(() => post(`/api/runs/${id}/note`, { text: text.trim() }), { success: 'Arahan dikirim; dibaca agen di giliran berikutnya', invalidate: [['runs']], onSuccess: () => setText('') });
+  const send = useAction(() => post(`/api/runs/${id}/note`, { text: text.trim() }), { success: t('setup.run.noteSent'), invalidate: [['runs']], onSuccess: () => setText('') });
   return (
-    <section className="panel" aria-label="Arahan untuk agen" style={{ margin: '0 0 14px' }}>
-      <div className="row" style={{ marginBottom: 6 }}><b>Arahan untuk agen</b><span className="lbl">Mengoreksi atau menambah petunjuk tanpa memulai proses baru. Berlaku di giliran berikutnya.</span></div>
+    <section className="panel" aria-label={t('setup.run.noteTitle')} style={{ margin: '0 0 14px' }}>
+      <div className="row" style={{ marginBottom: 6 }}><b>{t('setup.run.noteTitle')}</b><span className="lbl">{t('setup.run.noteHelp')}</span></div>
       <div className="row" style={{ alignItems: 'flex-start' }}>
-        <textarea aria-label="Arahan" maxLength={1000} style={{ flex: '1 1 320px', minHeight: 54 }} placeholder="Contoh: Pakai MySQL (mysql-server), buang MariaDB yang sudah terpasang, lalu ulangi pembuatan database." value={text} onChange={(e) => setText(e.target.value)} />
-        <Button primary icon={IconSend} disabled={!text.trim() || send.isPending} onClick={() => send.mutateAsync()}>Kirim arahan</Button>
+        <textarea aria-label={t('setup.run.noteAria')} maxLength={1000} style={{ flex: '1 1 320px', minHeight: 54 }} placeholder={t('setup.run.notePh')} value={text} onChange={(e) => setText(e.target.value)} />
+        <Button primary icon={IconSend} disabled={!text.trim() || send.isPending} onClick={() => send.mutateAsync()}>{t('setup.run.noteSend')}</Button>
       </div>
-      {notes.length > 0 && <ul className="lbl" style={{ margin: '8px 0 0', paddingLeft: 18 }} aria-label="Arahan terkirim">{notes.map((n) => <li key={`${n.ts}-${n.text}`}>{n.text}</li>)}</ul>}
+      {notes.length > 0 && <ul className="lbl" style={{ margin: '8px 0 0', paddingLeft: 18 }} aria-label={t('setup.run.noteSentAria')}>{notes.map((n) => <li key={`${n.ts}-${n.text}`}>{n.text}</li>)}</ul>}
     </section>
   );
 }
@@ -128,31 +129,31 @@ function Body({ id, d }: { id: string; d: RunDetail }) {
   const { confirm } = useDialogs(), navigate = useNavigate(), run = d.run;
   const active = run.status === 'running' || run.status === 'waiting_approval';
   const invalidate = [['runs'], ['overview']];
-  const start = useAction(() => post(`/api/runs/${id}/start`), { success: 'Agen dimulai', invalidate });
-  const topUp = useAction(() => post(`/api/runs/${id}/budget`, TOP_UP), { success: 'Anggaran ditambah', invalidate });
-  const resume = useAction(async () => { await post(`/api/runs/${id}/budget`, TOP_UP); await post(`/api/runs/${id}/start`); }, { success: 'Agen dilanjutkan', invalidate });
+  const start = useAction(() => post(`/api/runs/${id}/start`), { success: t('setup.run.started'), invalidate });
+  const topUp = useAction(() => post(`/api/runs/${id}/budget`, TOP_UP), { success: t('setup.run.topped'), invalidate });
+  const resume = useAction(async () => { await post(`/api/runs/${id}/budget`, TOP_UP); await post(`/api/runs/${id}/start`); }, { success: t('setup.run.resumed'), invalidate });
   const spent = outOfBudget(run), warn = active && nearLimit(run);
-  const extra = `${TOP_UP.addTurns} giliran dan ${fmt(TOP_UP.addTokens)} token`;
+  const extra = t('setup.run.extra', { turns: TOP_UP.addTurns, tokens: fmt(TOP_UP.addTokens) });
   const stop = useAction(() => post(`/api/runs/${id}/stop`), { invalidate });
   const remove = useAction(() => del(`/api/runs/${id}`), { invalidate, onSuccess: () => navigate('/setup') });
-  const confirmDelete = async () => { if (await confirm('Hapus proses ini beserta seluruh riwayat perintahnya?', 'Hapus')) await remove.mutateAsync(); };
+  const confirmDelete = async () => { if (await confirm(t('setup.run.confirmDelete'), t('setup.run.delete'))) await remove.mutateAsync(); };
   return (
     <>
       <PageHead title={run.name} icon={IconWrench}>
         <RunStatusBadge status={run.status} />
-        {active ? <Button icon={IconStop} onClick={() => stop.mutateAsync()}>Hentikan</Button>
-          : spent ? <Button primary icon={IconPlay} onClick={() => resume.mutateAsync()}>Lanjutkan (+{extra})</Button>
-          : <Button primary icon={IconPlay} onClick={() => start.mutateAsync()}>{run.status === 'draft' ? 'Mulai' : run.status === 'needs_attention' ? 'Lanjutkan, agen memperbaiki' : 'Jalankan lagi'}</Button>}
-        <Button icon={IconTrash} aria-label="Hapus proses" onClick={confirmDelete} />
+        {active ? <Button icon={IconStop} onClick={() => stop.mutateAsync()}>{t('setup.run.stop')}</Button>
+          : spent ? <Button primary icon={IconPlay} onClick={() => resume.mutateAsync()}>{t('setup.run.resume', { extra })}</Button>
+          : <Button primary icon={IconPlay} onClick={() => start.mutateAsync()}>{run.status === 'draft' ? t('setup.run.start') : run.status === 'needs_attention' ? t('setup.run.fix') : t('setup.run.again')}</Button>}
+        <Button icon={IconTrash} aria-label={t('setup.run.deleteAria')} onClick={confirmDelete} />
       </PageHead>
-      <div className="runmeta"><span className="lbl">{run.server_name ?? 'tanpa server'}</span>{run.goal && <Collapsible long={run.goal.length > 220} label="Tampilkan tujuan lengkap" height="3.3em"><div className="goal"><b>Tujuan:</b> {run.goal}</div></Collapsible>}</div>
-      {run.summary && <section className={`runsummary ${run.status === 'needs_attention' || run.status === 'failed' ? 'bad' : run.status === 'done' ? 'ok' : ''}`} aria-label="Ringkasan"><h2>{run.status === 'needs_attention' ? <IconBad size={16} aria-hidden /> : <IconOk size={16} aria-hidden />}Ringkasan</h2><Collapsible long={run.summary.length > 700 || run.summary.split('\n').length > 14}><RichText text={run.summary} /></Collapsible></section>}
+      <div className="runmeta"><span className="lbl">{run.server_name ?? t('setup.noServer')}</span>{run.goal && <Collapsible long={run.goal.length > 220} label={t('setup.run.showGoal')} height="3.3em"><div className="goal"><b>{t('setup.run.goalLabel')}</b> {run.goal}</div></Collapsible>}</div>
+      {run.summary && <section className={`runsummary ${run.status === 'needs_attention' || run.status === 'failed' ? 'bad' : run.status === 'done' ? 'ok' : ''}`} aria-label={t('setup.run.summary')}><h2>{run.status === 'needs_attention' ? <IconBad size={16} aria-hidden /> : <IconOk size={16} aria-hidden />}{t('setup.run.summary')}</h2><Collapsible long={run.summary.length > 700 || run.summary.split('\n').length > 14}><RichText text={run.summary} /></Collapsible></section>}
       {(active || run.status === 'needs_attention') && <div style={{ margin: '0 0 12px' }}><NotifyOptIn /></div>}
-      {spent && <Hint><span>Agen berhenti karena anggaran habis, bukan karena gagal. Langkah yang sudah selesai dan riwayat percakapan tetap tersimpan; Lanjutkan menambah {extra} dan agen meneruskan dari titik berhenti. Periksa dulu daftar langkah di kanan agar tahu apa yang sudah terpasang.</span></Hint>}
-      {warn && <Hint><span>Anggaran hampir habis (giliran {run.turns} dari {run.max_turns}, token {fmt(run.tokens)} dari {fmt(run.token_budget)}). Bila habis di tengah langkah, server bisa setengah terpasang. <Button icon={IconGauge} onClick={() => topUp.mutateAsync()}>Tambah {extra}</Button></span></Hint>}
+      {spent && <Hint><span>{t('setup.run.spentHint', { extra })}</span></Hint>}
+      {warn && <Hint><span>{t('setup.run.warnHint', { turns: run.turns, max: run.max_turns, tokens: fmt(run.tokens), budget: fmt(run.token_budget) })} <Button icon={IconGauge} onClick={() => topUp.mutateAsync()}>{t('setup.run.addExtra', { extra })}</Button></span></Hint>}
       <NoteBox id={id} notes={d.notes ?? []} />
       <div className="cols wide-left">
-        <div><h2><IconTerminal size={16} aria-hidden />Jalannya agen</h2><p className="lbl" style={{ marginBottom: 8 }}>Terbaru di atas. Perintah yang menunggu persetujuan selalu muncul paling atas.</p><Timeline d={d} /></div>
+        <div><h2><IconTerminal size={16} aria-hidden />{t('setup.run.agentFlow')}</h2><p className="lbl" style={{ marginBottom: 8 }}>{t('setup.run.newestTop')}</p><Timeline d={d} /></div>
         <Plan run={run} />
       </div>
     </>

@@ -9,6 +9,7 @@ import { Async } from '@/components/ui/Async';
 import { Empty } from '@/components/ui/Layout';
 import { IconSpark } from '@/components/icons';
 import { post } from '@/lib/api';
+import { t } from '@/i18n';
 import { ago } from '@/lib/format';
 import { LEVELS, LEVEL_TEXT } from './fleetLogic';
 import { GemLevel } from './fleetParts';
@@ -16,15 +17,15 @@ import { MEANING } from '@/lib/levels';
 
 function Correlation({ openCount }: { openCount: number }) {
   const query = useQuery(q.fleetCorrelation());
-  const run = useAction(() => post('/api/fleet/correlate'), { invalidate: [['fleet', 'correlation']], success: 'Korelasi diperbarui' });
+  const run = useAction(() => post('/api/fleet/correlate'), { invalidate: [['fleet', 'correlation']], success: t('monitor.corr.updated') });
   return (
-    <section className="gai gpanel" aria-label="Laporan analisis AI">
+    <section className="gai gpanel" aria-label={t('monitor.corr.aria')}>
       <div className="gai-hd">
-        <h3><IconSpark size={16} aria-hidden />Laporan analisis AI (korelasi lintas server)</h3>
-        <span className="gai-when">{query.data?.ts ? `Terakhir: ${ago(query.data.ts)}` : 'Belum pernah dibuat'}</span>
+        <h3><IconSpark size={16} aria-hidden />{t('monitor.corr.title')}</h3>
+        <span className="gai-when">{query.data?.ts ? t('monitor.corr.last', { ago: ago(query.data.ts) }) : t('monitor.corr.never')}</span>
       </div>
       <Async query={query}>{(d) => {
-        if (!d.report) return <Empty>Belum ada korelasi. Tekan <b>Buat korelasi</b> untuk meminta AI mencari apakah beberapa peringatan berasal dari satu sumber. Ini memakai token model.</Empty>;
+        if (!d.report) return <Empty>{t('monitor.corr.emptyA')}<b>{t('monitor.corr.create')}</b>{t('monitor.corr.emptyB')}</Empty>;
         let n = 0;
         return (
           <>
@@ -32,24 +33,24 @@ function Correlation({ openCount }: { openCount: number }) {
             {d.report.chains.length > 0
               ? d.report.chains.map((c, i) => (
                 <div key={i} className="gai-chain">
-                  <div className="gai-item lv-critical"><h4>{++n}. Akar masalah <code>[{c.source}]</code></h4><p>{c.cause}</p></div>
-                  {c.affected.map((a) => <div key={a.server} className="gai-item lv-major"><h4>{++n}. Dampak berantai <code>[{a.server}]</code></h4><p>{a.effect}</p></div>)}
+                  <div className="gai-item lv-critical"><h4>{++n}. {t('monitor.corr.root')} <code>[{c.source}]</code></h4><p>{c.cause}</p></div>
+                  {c.affected.map((a) => <div key={a.server} className="gai-item lv-major"><h4>{++n}. {t('monitor.corr.cascade')} <code>[{a.server}]</code></h4><p>{a.effect}</p></div>)}
                 </div>))
-              : <p className="lbl">Model tidak menemukan hubungan sebab-akibat antar-server dari peringatan yang ada.</p>}
-            {d.report.steps.length > 0 && <><h4 className="gai-sub">Urutan pemulihan yang disarankan</h4><ol className="gsteps">{d.report.steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
-            <p className="lbl">Ini dugaan AI dari peringatan yang sedang aktif, bukan fakta. Periksa buktinya di tiap server sebelum bertindak.</p>
+              : <p className="lbl">{t('monitor.corr.noChain')}</p>}
+            {d.report.steps.length > 0 && <><h4 className="gai-sub">{t('monitor.corr.steps')}</h4><ol className="gsteps">{d.report.steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+            <p className="lbl">{t('monitor.corr.disclaimer')}</p>
           </>
         );
       }}</Async>
-      <button type="button" className="gbtn violet" disabled={run.isPending || openCount === 0} onClick={() => run.mutateAsync()} title={openCount === 0 ? 'Tidak ada peringatan aktif' : 'Memanggil model AI dan memakai token'}>{run.isPending ? 'Menganalisis...' : query.data?.report ? 'Perbarui' : 'Buat korelasi'}</button>
+      <button type="button" className="gbtn violet" disabled={run.isPending || openCount === 0} onClick={() => run.mutateAsync()} title={openCount === 0 ? t('monitor.ai.noAlerts') : t('monitor.ai.tokens')}>{run.isPending ? t('monitor.ai.running') : query.data?.report ? t('monitor.ai.update') : t('monitor.corr.create')}</button>
     </section>
   );
 }
 
-const CHECK_CLS: Record<string, [string, string]> = { crit: ['lv-critical', 'Critical'], warn: ['lv-major', 'Major'], minor: ['lv-minor', 'Minor'], ok: ['lv-ok', 'Normal'] };
+const CHECK_CLS: Record<string, [string, string]> = { crit: ['lv-critical', 'Critical'], warn: ['lv-major', 'Major'], minor: ['lv-minor', 'Minor'], ok: ['lv-ok', t('monitor.svc.normal')] };
 const SHOW = 8;
 function CheckRow({ c }: { c: FleetCheck }) {
-  const [cls, label] = CHECK_CLS[c.status] ?? ['lv-none', 'Belum diperiksa'];
+  const [cls, label] = CHECK_CLS[c.status] ?? ['lv-none', t('monitor.table.unchecked')];
   return (
     <div className={`gsvc ${cls}`}>
       <div className="grow">
@@ -64,20 +65,20 @@ function Services() {
   const query = useQuery(q.fleetChecks());
   const [all, setAll] = useState(false);
   return (
-    <section className="gsvcs gpanel" aria-label="Pemeriksaan layanan">
+    <section className="gsvcs gpanel" aria-label={t('monitor.svc.aria')}>
       <Async query={query}>{({ checks }) => {
         const bad = checks.filter((c) => c.status !== 'ok');
-        if (!checks.length) return <><h3>Pemeriksaan layanan di dalam server</h3><Empty>Belum ada pemeriksaan layanan. Tambahkan di halaman rinci sebuah server.</Empty></>;
+        if (!checks.length) return <><h3>{t('monitor.svc.title')}</h3><Empty>{t('monitor.svc.empty')}</Empty></>;
         const rows = all ? checks : checks.slice(0, SHOW);
         return (
           <>
             <div className="gsvcs-hd">
-              <div><h3>Pemeriksaan layanan di dalam server</h3><p className="lbl">Status terakhir dari pemeriksaan internal tiap server</p></div>
-              <span className={`gsum${bad.length ? '' : ' ok'}`}>{checks.length} pemeriksaan • {bad.length ? `${bad.length} tidak normal` : 'semua normal'}</span>
+              <div><h3>{t('monitor.svc.title')}</h3><p className="lbl">{t('monitor.svc.sub')}</p></div>
+              <span className={`gsum${bad.length ? '' : ' ok'}`}>{t('monitor.svc.sum', { n: checks.length, state: bad.length ? t('monitor.svc.bad', { n: bad.length }) : t('monitor.svc.allOk') })}</span>
             </div>
             {rows.map((c) => <CheckRow key={c.id} c={c} />)}
-            {checks.length > SHOW && <button type="button" className="glink" onClick={() => setAll(!all)}>{all ? 'Ringkas daftar' : `Tampilkan semua (${checks.length})`}</button>}
-            <p className="lbl">Batas peringatan diatur di <Link to="/standar">Standar pemantauan</Link> dan berlaku untuk semua server.</p>
+            {checks.length > SHOW && <button type="button" className="glink" onClick={() => setAll(!all)}>{all ? t('monitor.svc.collapse') : t('monitor.svc.showAll', { n: checks.length })}</button>}
+            <p className="lbl">{t('monitor.std.limitsA')}<Link to="/standar">{t('monitor.std.name')}</Link>{t('monitor.std.rest')}</p>
           </>
         );
       }}</Async>
@@ -89,13 +90,13 @@ function History() {
   const query = useQuery(q.fleetAlerts('resolved'));
   return (
     <details className="gfold gpanel">
-      <summary>Riwayat peringatan selesai</summary>
+      <summary>{t('monitor.history.title')}</summary>
       <Async query={query}>{({ alerts }) => (
         <div className="gfold-body">
-          <p className="lbl">{alerts.length ? `${alerts.length} peringatan terakhir yang sudah selesai. Waktu menunjukkan kapan pertama terdeteksi.` : ''}</p>
+          <p className="lbl">{alerts.length ? t('monitor.history.sub', { n: alerts.length }) : ''}</p>
           {alerts.length ? alerts.map((a) => (
-            <div key={a.id} className="gsvc lv-ok"><div className="grow"><div className="gsvc-top"><GemLevel level={a.level} /><Link to={`/monitor/${a.server_id}`} className="gsrv">{a.server_name}</Link></div><b>{a.title}</b><p className="lbl">terdeteksi {ago(a.ts)}</p></div><span className="gst">Selesai</span></div>
-          )) : <Empty>Belum ada peringatan yang selesai.</Empty>}
+            <div key={a.id} className="gsvc lv-ok"><div className="grow"><div className="gsvc-top"><GemLevel level={a.level} /><Link to={`/monitor/${a.server_id}`} className="gsrv">{a.server_name}</Link></div><b>{a.title}</b><p className="lbl">{t('monitor.history.detected', { ago: ago(a.ts) })}</p></div><span className="gst">{t('monitor.history.done')}</span></div>
+          )) : <Empty>{t('monitor.history.empty')}</Empty>}
         </div>
       )}</Async>
     </details>
@@ -105,10 +106,10 @@ function History() {
 function Legend() {
   return (
     <details className="gfold gpanel">
-      <summary>Arti tingkat</summary>
+      <summary>{t('monitor.legend.title')}</summary>
       <div className="gfold-body glegend">
         {LEVELS.map((l) => <p key={l}><GemLevel level={l} /> <span><b>{LEVEL_TEXT[l].tagline}.</b> {LEVEL_TEXT[l].hint}. <em>{MEANING[l]}</em></span></p>)}
-        <p className="lbl plain"><Link to="/standar">Batas tiap tingkat diatur di Standar pemantauan</Link> dan berlaku untuk semua server.</p>
+        <p className="lbl plain"><Link to="/standar">{t('monitor.std.limitsFull')}</Link>{t('monitor.std.rest')}</p>
       </div>
     </details>
   );
@@ -116,7 +117,7 @@ function Legend() {
 
 export function FleetSide({ openCount }: { openCount: number }) {
   return (
-    <aside className="gside" aria-label="Panel samping">
+    <aside className="gside" aria-label={t('monitor.side.aria')}>
       <Correlation openCount={openCount} />
       <Services />
       <History />

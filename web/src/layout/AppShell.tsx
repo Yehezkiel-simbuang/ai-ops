@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo';
 import { q } from '@/api/queries';
 import { post } from '@/lib/api';
 import { getTheme, setTheme, type Theme } from '@/lib/theme';
+import { LANGS, getLang, setLang, t, type Lang } from '@/i18n';
 import { useApprovalAlert } from './useApprovalAlert';
 import {
   IconChart, IconFlame, IconFlask, IconBook, IconLearn, IconCloud, IconScale, IconGauge, IconGlobe, IconHome, IconLock, IconMenu, IconPulse, IconServer, IconShield, IconSliders, IconSpark, IconSun, IconMoon, IconTimer, IconWrench, IconClose, IconChevronDown, type IconType
@@ -15,29 +16,29 @@ interface NavGroup { title: string; icon: IconType; items: NavItem[] }
 
 /** Menu dikelompokkan menurut tujuan: yang dilihat tiap hari di atas, yang jarang dipakai di bawah. */
 const GROUPS: NavGroup[] = [
-  { title: 'Pantau', icon: IconHome, items: [
-    { to: '/ringkasan', label: 'Ringkasan', icon: IconHome, badge: 'pending' },
-    { to: '/monitor', label: 'Monitor', icon: IconPulse, badge: 'alerts' },
-    { to: '/insiden', label: 'Insiden', icon: IconFlame, badge: 'incidents' },
-    { to: '/server', label: 'Server', icon: IconServer, badge: 'servers' },
-    { to: '/layanan', label: 'Layanan', icon: IconGlobe }
+  { title: t('shell.group.watch'), icon: IconHome, items: [
+    { to: '/ringkasan', label: t('shell.nav.overview'), icon: IconHome, badge: 'pending' },
+    { to: '/monitor', label: t('shell.nav.monitor'), icon: IconPulse, badge: 'alerts' },
+    { to: '/insiden', label: t('shell.nav.incidents'), icon: IconFlame, badge: 'incidents' },
+    { to: '/server', label: t('shell.nav.servers'), icon: IconServer, badge: 'servers' },
+    { to: '/layanan', label: t('shell.nav.services'), icon: IconGlobe }
   ] },
-  { title: 'Kelola', icon: IconWrench, items: [
-    { to: '/pemeliharaan', label: 'Pemeliharaan', icon: IconTimer, badge: 'maintenance' },
-    { to: '/cve', label: 'Cek CVE', icon: IconShield, badge: 'cve' },
-    { to: '/chat', label: 'Chat', icon: IconSpark },
-    { to: '/setup', label: 'Setup', icon: IconWrench, badge: 'setup' },
-    { to: '/standar', label: 'Standar', icon: IconScale }
+  { title: t('shell.group.manage'), icon: IconWrench, items: [
+    { to: '/pemeliharaan', label: t('shell.nav.maintenance'), icon: IconTimer, badge: 'maintenance' },
+    { to: '/cve', label: t('shell.nav.cve'), icon: IconShield, badge: 'cve' },
+    { to: '/chat', label: t('shell.nav.chat'), icon: IconSpark },
+    { to: '/setup', label: t('shell.nav.setup'), icon: IconWrench, badge: 'setup' },
+    { to: '/standar', label: t('shell.nav.standards'), icon: IconScale }
   ] },
-  { title: 'Uji', icon: IconFlask, items: [
-    { to: '/playground', label: 'Playground', icon: IconCloud, badge: 'playground' },
-    { to: '/uji-beban', label: 'Uji beban', icon: IconGauge }
+  { title: t('shell.group.test'), icon: IconFlask, items: [
+    { to: '/playground', label: t('shell.nav.playground'), icon: IconCloud, badge: 'playground' },
+    { to: '/uji-beban', label: t('shell.nav.loadtest'), icon: IconGauge }
   ] },
-  { title: 'Lainnya', icon: IconSliders, items: [
-    { to: '/token', label: 'Pemakaian token', icon: IconChart },
-    { to: '/panduan', label: 'Panduan', icon: IconBook },
-    { to: '/belajar', label: 'Belajar', icon: IconLearn },
-    { to: '/pengaturan', label: 'Pengaturan', icon: IconSliders }
+  { title: t('shell.group.more'), icon: IconSliders, items: [
+    { to: '/token', label: t('shell.nav.tokens'), icon: IconChart },
+    { to: '/panduan', label: t('shell.nav.guide'), icon: IconBook },
+    { to: '/belajar', label: t('shell.nav.learn'), icon: IconLearn },
+    { to: '/pengaturan', label: t('shell.nav.settings'), icon: IconSliders }
   ] }
 ];
 const ALL = GROUPS.flatMap((g) => g.items);
@@ -61,9 +62,9 @@ export function AppShell() {
   const [open, setOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [folded, setFolded] = useState<string[]>(readFolded);
-  const flip = () => { const t: Theme = theme === 'dark' ? 'light' : 'dark'; setTheme(t); setThemeState(t); };
+  const flip = () => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; setTheme(next); setThemeState(next); };
   const fold = (title: string) => {
-    const next = folded.includes(title) ? folded.filter((t) => t !== title) : [...folded, title];
+    const next = folded.includes(title) ? folded.filter((x) => x !== title) : [...folded, title];
     setFolded(next); try { localStorage.setItem(FOLD_KEY, JSON.stringify(next)); } catch { /* tanpa penyimpanan: berlaku di halaman ini saja */ }
   };
   const stuck = overview?.runs.filter((r) => r.status === 'needs_attention').length ?? 0;   // proses Setup yang berhenti karena perintah gagal
@@ -91,7 +92,7 @@ export function AppShell() {
 
   return (
     <div className="app">
-      <nav id="menu-utama" className={`side${open ? ' open' : ''}`} aria-label="Navigasi utama">
+      <nav id="menu-utama" className={`side${open ? ' open' : ''}`} aria-label={t('shell.nav.main')}>
         <div className="brand"><span className="brand-mark"><Logo size={22} title="" /></span><div><b>AI Ops</b><small>Ops Console</small></div></div>
         <div className="navscroll">
           {GROUPS.map((g) => {
@@ -118,19 +119,22 @@ export function AppShell() {
         <div className="userbox">
           <span className="avatar" aria-hidden>{initials(me?.username ?? 'admin')}</span>
           <div className="who"><b>{me?.username ?? 'admin'}</b><small>Administrator</small></div>
-          <button type="button" className="icon-btn exit" onClick={logout} aria-label="Keluar" title="Keluar"><IconLock size={15} aria-hidden /></button>
+          <button type="button" className="icon-btn exit" onClick={logout} aria-label={t('shell.logout')} title={t('shell.logout')}><IconLock size={15} aria-hidden /></button>
         </div>
       </nav>
       {open && <div className="scrim" aria-hidden onClick={() => setOpen(false)} />}
       <div className="frame">
         <header className="topbar">
-          <button type="button" className="menu-btn" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} aria-controls="menu-utama" onClick={() => setOpen(!open)}>
+          <button type="button" className="menu-btn" aria-label={open ? t('shell.menu.close') : t('shell.menu.open')} aria-expanded={open} aria-controls="menu-utama" onClick={() => setOpen(!open)}>
             {open ? <IconClose size={18} aria-hidden /> : <IconMenu size={18} aria-hidden />}
             {!open && attention > 0 && <em className="cnt bad dot">{attention}</em>}
           </button>
-          <nav className="crumbs" aria-label="Lokasi">{group && <><span>{group}</span><i aria-hidden>/</i></>}<strong>{pageTitle(pathname)}</strong></nav>
+          <nav className="crumbs" aria-label={t('shell.crumbs')}>{group && <><span>{group}</span><i aria-hidden>/</i></>}<strong>{pageTitle(pathname)}</strong></nav>
           <div className="grow" />
-          <button type="button" className="icon-btn" onClick={flip} aria-label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} title={theme === 'dark' ? 'Mode terang' : 'Mode gelap'}>
+          <select className="langsel" value={getLang()} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t('lang.switch')} title={t('lang.switch')}>
+            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.code.toUpperCase()}</option>)}
+          </select>
+          <button type="button" className="icon-btn" onClick={flip} aria-label={theme === 'dark' ? t('shell.theme.light') : t('shell.theme.dark')} title={theme === 'dark' ? t('shell.theme.light') : t('shell.theme.dark')}>
             {theme === 'dark' ? <IconSun size={16} aria-hidden /> : <IconMoon size={16} aria-hidden />}
           </button>
         </header>

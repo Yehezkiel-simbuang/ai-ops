@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Empty } from './Layout';
 import { paginate, pageWindow, sortRows, type SortDir } from '@/lib/grid';
 import { IconChevronDown, IconChevronUp } from '@/components/icons';
+import { t } from '@/i18n';
 
 export interface Column<T> { id: string; header: string; cell: (row: T) => ReactNode; sort?: (row: T) => string | number | null | undefined; className?: string }
 
@@ -33,7 +34,7 @@ export function DataGrid<T>({ rows, columns, rowKey, empty, onRowClick, rowClass
             const active = sort?.id === c.id, aria = active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : c.sort ? 'none' : undefined;
             return (
               <th key={c.id} className={c.className} aria-sort={aria}>
-                {c.sort ? <button type="button" className="th-sort" onClick={() => toggle(c)} aria-label={`Urutkan menurut ${c.header}`}>{c.header}{active && (sort!.dir === 'asc' ? <IconChevronUp size={13} aria-hidden /> : <IconChevronDown size={13} aria-hidden />)}</button> : c.header}
+                {c.sort ? <button type="button" className="th-sort" onClick={() => toggle(c)} aria-label={t('shell.grid.sortBy', { col: c.header })}>{c.header}{active && (sort!.dir === 'asc' ? <IconChevronUp size={13} aria-hidden /> : <IconChevronDown size={13} aria-hidden />)}</button> : c.header}
               </th>
             );
           })}</tr></thead>
@@ -44,15 +45,15 @@ export function DataGrid<T>({ rows, columns, rowKey, empty, onRowClick, rowClass
           ))}</tbody>
         </table>
       </div>
-      <nav className="pager" aria-label={`Halaman ${label}`}>
-        <span className="lbl" aria-live="polite">Menampilkan {view.from} sampai {view.to} dari {view.total}</span>
+      <nav className="pager" aria-label={t('shell.grid.pager', { label })}>
+        <span className="lbl" aria-live="polite">{t('shell.grid.showing', { from: view.from, to: view.to, total: view.total })}</span>
         <span className="grow" />
-        <label className="lbl">Per halaman <select aria-label="Baris per halaman" value={size} onChange={(e) => changeSize(Number(e.target.value))}>{pageSizes.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-        <button type="button" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)} aria-label="Halaman sebelumnya">Sebelumnya</button>
+        <label className="lbl">{t('shell.grid.perPage')} <select aria-label={t('shell.grid.rowsPerPage')} value={size} onChange={(e) => changeSize(Number(e.target.value))}>{pageSizes.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        <button type="button" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)} aria-label={t('shell.grid.prevPage')}>{t('shell.grid.prev')}</button>
         {pageWindow(view.page, view.pages).map((n, i) => n === null
           ? <span key={`e${i}`} className="lbl" aria-hidden>...</span>
-          : <button key={n} type="button" className={n === view.page ? 'primary pg' : 'pg'} aria-current={n === view.page ? 'page' : undefined} aria-label={`Halaman ${n}`} onClick={() => setPage(n)}>{n}</button>)}
-        <button type="button" disabled={view.page >= view.pages} onClick={() => setPage(view.page + 1)} aria-label="Halaman berikutnya">Berikutnya</button>
+          : <button key={n} type="button" className={n === view.page ? 'primary pg' : 'pg'} aria-current={n === view.page ? 'page' : undefined} aria-label={t('shell.grid.page', { n })} onClick={() => setPage(n)}>{n}</button>)}
+        <button type="button" disabled={view.page >= view.pages} onClick={() => setPage(view.page + 1)} aria-label={t('shell.grid.nextPage')}>{t('shell.grid.next')}</button>
       </nav>
     </div>
   );

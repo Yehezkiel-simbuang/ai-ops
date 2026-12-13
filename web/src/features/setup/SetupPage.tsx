@@ -12,11 +12,12 @@ import { IconBad, IconClose, IconPlus, IconSearch, IconTimer, IconWrench } from 
 import { ago, fmt } from '@/lib/format';
 import { NewRunForm } from './NewRunDialog';
 import { RepoSetupForm } from './RepoSetup';
+import { t } from '@/i18n';
 
 /** Tingkat perhatian: 0 = tidak berjalan (merah), 1 = menunggu keputusan Anda (kuning), 2 = berjalan, 3 = selebihnya. Dipakai untuk urutan dan warna garis tepi. */
 export const runUrgency = (status: Run['status']): 0 | 1 | 2 | 3 => (status === 'needs_attention' || status === 'failed' || status === 'interrupted' ? 0 : status === 'waiting_approval' ? 1 : status === 'running' ? 2 : 3);
 const URGENCY_CLASS = ['bad', 'warn', 'run', 'calm'] as const;
-const STATUS_OPTIONS: Array<[string, string]> = [['', 'Semua status'], ['attention', 'Perlu perhatian'], ['waiting_approval', 'Menunggu persetujuan'], ['running', 'Berjalan'], ['done', 'Selesai'], ['other', 'Lainnya (draf, dihentikan)']];
+const STATUS_OPTIONS: Array<[string, string]> = [['', t('setup.list.statusAll')], ['attention', t('setup.list.statusAttention')], ['waiting_approval', t('setup.list.statusWaiting')], ['running', t('setup.list.statusRunning')], ['done', t('setup.list.statusDone')], ['other', t('setup.list.statusOther')]];
 const matchStatus = (r: Run, f: string) => !f || (f === 'attention' ? runUrgency(r.status) === 0 : f === 'other' ? ['draft', 'stopped'].includes(r.status) : r.status === f);
 
 function RunCard({ r }: { r: Run }) {
@@ -26,10 +27,10 @@ function RunCard({ r }: { r: Run }) {
     <Link to={`/setup/${r.id}`} className={`runcard ${URGENCY_CLASS[u]}`}>
       <div className="rc-main">
         <b>{r.name}</b>
-        <div className="lbl">{r.server_name ?? 'tanpa server'} | {ago(r.updated)} | {fmt(r.tokens)} token</div>
-        {current && u < 3 && <div className="lbl rc-now">{r.status === 'running' ? 'Sedang: ' : 'Berhenti di: '}{current.title}</div>}
+        <div className="lbl">{r.server_name ?? t('setup.noServer')} | {ago(r.updated)} | {t('setup.list.tokens', { n: fmt(r.tokens) })}</div>
+        {current && u < 3 && <div className="lbl rc-now">{r.status === 'running' ? t('setup.list.now') : t('setup.list.stoppedAt')}{current.title}</div>}
       </div>
-      {total > 0 && <div className="rc-prog" title={`${done} dari ${total} langkah selesai`}><div className="pbar"><i style={{ width: `${pct}%` }} /></div><span className="lbl">langkah {done}/{total}</span></div>}
+      {total > 0 && <div className="rc-prog" title={t('setup.list.progressTitle', { done, total })}><div className="pbar"><i style={{ width: `${pct}%` }} /></div><span className="lbl">{t('setup.list.steps', { done, total })}</span></div>}
       <RunStatusBadge status={r.status} />
     </Link>
   );
@@ -49,29 +50,29 @@ export function SetupPage() {
     <>
       <div className="datacard">
         <div className="databar">
-          <h1><IconWrench size={16} aria-hidden />Setup server{runs.data && <span className="count">{filtered ? `${shown.length}/${all.length}` : all.length}</span>}</h1>
-          <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label="Cari proses" placeholder="Cari nama, server, atau tujuan..." value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} /></label>
-          <select aria-label="Filter status" className={status ? 'on' : ''} value={status} onChange={(e) => { setStatus(e.target.value); setLimit(PAGE); }}>{STATUS_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select aria-label="Filter server" className={server ? 'on' : ''} value={server} onChange={(e) => { setServer(e.target.value); setLimit(PAGE); }}><option value="">Semua server</option>{names.map((x) => <option key={x}>{x}</option>)}</select>
-          {filtered && <Button icon={IconClose} onClick={() => { setSearch(''); setStatus(''); setServer(''); setLimit(PAGE); }}>Reset</Button>}
+          <h1><IconWrench size={16} aria-hidden />{t('setup.list.title')}{runs.data && <span className="count">{filtered ? `${shown.length}/${all.length}` : all.length}</span>}</h1>
+          <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label={t('setup.list.searchAria')} placeholder={t('setup.list.searchPh')} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} /></label>
+          <select aria-label={t('setup.list.filterStatus')} className={status ? 'on' : ''} value={status} onChange={(e) => { setStatus(e.target.value); setLimit(PAGE); }}>{STATUS_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select aria-label={t('setup.list.filterServer')} className={server ? 'on' : ''} value={server} onChange={(e) => { setServer(e.target.value); setLimit(PAGE); }}><option value="">{t('setup.list.allServers')}</option>{names.map((x) => <option key={x}>{x}</option>)}</select>
+          {filtered && <Button icon={IconClose} onClick={() => { setSearch(''); setStatus(''); setServer(''); setLimit(PAGE); }}>{t('setup.list.reset')}</Button>}
           <div className="grow" />
-          <Button icon={IconSearch} onClick={() => setOpen('github')}>Dari GitHub</Button>
-          <Button primary icon={IconPlus} onClick={() => setOpen('baru')}>Proses baru</Button>
+          <Button icon={IconSearch} onClick={() => setOpen('github')}>{t('setup.list.fromGithub')}</Button>
+          <Button primary icon={IconPlus} onClick={() => setOpen('baru')}>{t('setup.newRun')}</Button>
         </div>
         <Async query={runs}>{() => all.length ? (
           <div className="runlist">
-            {(n(0) > 0 || n(1) > 0) && !filtered && <div className="runsum" role="status">{n(0) > 0 && <span className="bad"><IconBad size={14} aria-hidden />{n(0)} tidak berjalan</span>}{n(1) > 0 && <span className="warn"><IconTimer size={14} aria-hidden />{n(1)} menunggu persetujuan Anda</span>}</div>}
+            {(n(0) > 0 || n(1) > 0) && !filtered && <div className="runsum" role="status">{n(0) > 0 && <span className="bad"><IconBad size={14} aria-hidden />{t('setup.list.notRunning', { n: n(0) })}</span>}{n(1) > 0 && <span className="warn"><IconTimer size={14} aria-hidden />{t('setup.list.awaiting', { n: n(1) })}</span>}</div>}
             {shown.slice(0, limit).map((r) => <RunCard key={r.id} r={r} />)}
-            {!shown.length && <Empty>Tidak ada proses yang cocok dengan pencarian atau filter.</Empty>}
-            {shown.length > limit && <div className="runmore"><Button onClick={() => setLimit(limit + PAGE)}>Tampilkan lebih banyak ({shown.length - limit})</Button></div>}
+            {!shown.length && <Empty>{t('setup.list.noMatch')}</Empty>}
+            {shown.length > limit && <div className="runmore"><Button onClick={() => setLimit(limit + PAGE)}>{t('setup.list.more', { n: shown.length - limit })}</Button></div>}
           </div>
-        ) : <Empty>Belum ada proses.</Empty>}</Async>
+        ) : <Empty>{t('setup.list.empty')}</Empty>}</Async>
       </div>
       <Modal wide open={open === 'baru'} onClose={() => setOpen(null)}>
-        {servers.data && templates.data ? <NewRunForm servers={servers.data} templates={templates.data} onClose={() => setOpen(null)} /> : <Empty>Memuat...</Empty>}
+        {servers.data && templates.data ? <NewRunForm servers={servers.data} templates={templates.data} onClose={() => setOpen(null)} /> : <Empty>{t('setup.loading')}</Empty>}
       </Modal>
       <Modal wide open={open === 'github'} onClose={() => setOpen(null)}>
-        {servers.data ? <RepoSetupForm servers={servers.data} onClose={() => setOpen(null)} /> : <Empty>Memuat...</Empty>}
+        {servers.data ? <RepoSetupForm servers={servers.data} onClose={() => setOpen(null)} /> : <Empty>{t('setup.loading')}</Empty>}
       </Modal>
     </>
   );

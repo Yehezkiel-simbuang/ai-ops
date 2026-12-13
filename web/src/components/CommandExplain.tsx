@@ -1,4 +1,5 @@
 // Catatan penjelasan sebuah perintah dari agen: arti tiap baris dalam bahasa awam, dampak, dan cara membatalkan.
+import { t } from '@/i18n';
 // Terbuka otomatis saat perintah menunggu persetujuan (di situlah pengguna butuh memahaminya); selebihnya bisa dibuka.
 interface Parsed { lines: Array<{ cmd: string; note: string }>; impact: string; undo: string }
 
@@ -16,7 +17,7 @@ export function CommandExplain({ explain, open = false }: { explain?: string | n
   if (!e || (!e.lines.length && !e.impact && !e.undo)) return null;
   return (
     <details className="explain" open={open}>
-      <summary>Penjelasan perintah</summary>
+      <summary>{t('shell.explain.title')}</summary>
       {e.lines.length > 0 && (
         <ul style={{ margin: '8px 0', paddingLeft: 18 }}>
           {e.lines.map((l, i) => (
@@ -26,8 +27,8 @@ export function CommandExplain({ explain, open = false }: { explain?: string | n
           ))}
         </ul>
       )}
-      {e.impact && <div><strong>Dampak:</strong> {e.impact}</div>}
-      {e.undo && <div><strong>Cara membatalkan:</strong> {e.undo}</div>}
+      {e.impact && <div><strong>{t('shell.explain.impact')}</strong> {e.impact}</div>}
+      {e.undo && <div><strong>{t('shell.explain.undo')}</strong> {e.undo}</div>}
     </details>
   );
 }

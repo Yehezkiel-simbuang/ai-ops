@@ -1,5 +1,6 @@
 // Diagram untuk panduan. SVG murni (tanpa pustaka), warna dari token tema sehingga terbaca di mode terang dan gelap.
 import { useId, type ReactNode } from 'react';
+import { t } from '@/i18n';
 
 type Tone = 'plain' | 'secret' | 'public' | 'accent';
 const STROKE: Record<Tone, string> = { plain: 'var(--line-strong)', secret: 'var(--warn)', public: 'var(--ok)', accent: 'var(--accent)' };
@@ -39,19 +40,19 @@ function Frame({ label, viewBox, children }: { label: string; viewBox: string; c
 /** Peta besar: tiga pihak dan apa yang dipegang masing-masing. */
 export function KeyMap() {
   return (
-    <Frame label="Peta: komputer Anda membuat kunci, kunci privat ditempel ke AI Ops, kunci publik dipasang di server yang dipantau, lalu AI Ops masuk ke server lewat SSH" viewBox="0 0 680 340">
+    <Frame label={t('guide.d.keymap.aria')} viewBox="0 0 680 340">
       {(m) => (
         <>
-          <Box x={240} y={8} w={200} h={84} title="Komputer Anda" lines={['Membuat pasangan kunci', 'Membuka AI Ops di browser']} />
-          <Box x={20} y={230} w={240} h={94} title="AI Ops (aplikasi)" lines={['Berjalan di Docker', 'Menyimpan kunci PRIVAT']} tone="secret" />
-          <Box x={420} y={230} w={240} h={94} title="Server yang dipantau" lines={['Linux yang bisa di-SSH', 'Menyimpan kunci PUBLIK']} tone="public" />
+          <Box x={240} y={8} w={200} h={84} title={t('guide.d.computer')} lines={[t('guide.d.makePair'), t('guide.d.openApp')]} />
+          <Box x={20} y={230} w={240} h={94} title={t('guide.d.app')} lines={[t('guide.d.runsDocker'), t('guide.d.keepsPrivate')]} tone="secret" />
+          <Box x={420} y={230} w={240} h={94} title={t('guide.d.monitored')} lines={[t('guide.d.sshLinux'), t('guide.d.keepsPublic')]} tone="public" />
           <Arrow from={[285, 92]} to={[165, 228]} marker={m} />
           <Arrow from={[395, 92]} to={[515, 228]} marker={m} />
           <Arrow from={[262, 277]} to={[418, 277]} marker={m} />
-          <Label x={212} y={150} anchor="end">1. tempel kunci privat</Label>
-          <Label x={468} y={150} anchor="start">2. pasang kunci publik</Label>
-          <Label x={340} y={262}>3. login SSH</Label>
-          <Label x={340} y={300}>dengan kunci</Label>
+          <Label x={212} y={150} anchor="end">{t('guide.d.s1')}</Label>
+          <Label x={468} y={150} anchor="start">{t('guide.d.s2')}</Label>
+          <Label x={340} y={262}>{t('guide.d.s3')}</Label>
+          <Label x={340} y={300}>{t('guide.d.withKey')}</Label>
         </>
       )}
     </Frame>
@@ -61,17 +62,17 @@ export function KeyMap() {
 /** Pasangan kunci: ke mana masing-masing berkas pergi. */
 export function KeyPair() {
   return (
-    <Frame label="Dua berkas kunci: aiops_key yang privat ditempel ke menu Server di AI Ops; aiops_key.pub yang publik dipasang di authorized_keys server" viewBox="0 0 680 210">
+    <Frame label={t('guide.d.pair.aria')} viewBox="0 0 680 210">
       {(m) => (
         <>
-          <Box x={10} y={14} w={230} h={74} title="aiops_key (PRIVAT)" lines={['Rahasia. Jangan dibagikan.']} tone="secret" />
-          <Box x={440} y={14} w={230} h={74} title="AI Ops: menu Server" lines={['Ditempel di kolom kunci privat']} />
+          <Box x={10} y={14} w={230} h={74} title={t('guide.d.priv')} lines={[t('guide.d.secret')]} tone="secret" />
+          <Box x={440} y={14} w={230} h={74} title={t('guide.d.serverMenu')} lines={[t('guide.d.pastedField')]} />
           <Arrow from={[242, 51]} to={[438, 51]} marker={m} />
-          <Label x={340} y={42}>tempel isinya</Label>
-          <Box x={10} y={118} w={230} h={74} title="aiops_key.pub (PUBLIK)" lines={['Aman dibagikan.']} tone="public" />
-          <Box x={440} y={118} w={230} h={74} title="Server yang dipantau" lines={['Berkas ~/.ssh/authorized_keys']} />
+          <Label x={340} y={42}>{t('guide.d.pasteContent')}</Label>
+          <Box x={10} y={118} w={230} h={74} title={t('guide.d.pub')} lines={[t('guide.d.safe')]} tone="public" />
+          <Box x={440} y={118} w={230} h={74} title={t('guide.d.monitored')} lines={[t('guide.d.authFile')]} />
           <Arrow from={[242, 155]} to={[438, 155]} marker={m} />
-          <Label x={340} y={146}>pasang di server</Label>
+          <Label x={340} y={146}>{t('guide.d.installOnServer')}</Label>
         </>
       )}
     </Frame>
@@ -81,17 +82,17 @@ export function KeyPair() {
 /** Dua jalur komunikasi: SSH dari AI Ops, dan laporan HTTPS dari agen. */
 export function AgentFlow() {
   return (
-    <Frame label="AI Ops masuk ke server lewat SSH dengan kunci. Agen opsional di server melapor balik ke AI Ops lewat HTTPS bertanda tangan" viewBox="0 0 680 230">
+    <Frame label={t('guide.d.flow.aria')} viewBox="0 0 680 230">
       {(m) => (
         <>
-          <Box x={10} y={64} w={220} h={100} title="AI Ops" lines={['Alamat HTTPS (PUBLIC_URL)', 'Menyimpan kunci privat']} tone="secret" />
-          <Box x={450} y={64} w={220} h={100} title="Server yang dipantau" lines={['Kunci publik terpasang', 'Agen (opsional)']} tone="public" />
+          <Box x={10} y={64} w={220} h={100} title={t('guide.d.aiops')} lines={[t('guide.d.httpsAddr'), t('guide.d.keepsPrivateLower')]} tone="secret" />
+          <Box x={450} y={64} w={220} h={100} title={t('guide.d.monitored')} lines={[t('guide.d.pubInstalled'), t('guide.d.agentOpt')]} tone="public" />
           <Arrow from={[232, 92]} to={[448, 92]} marker={m} />
-          <Label x={340} y={80}>SSH dengan kunci</Label>
-          <Label x={340} y={58}>periksa dan perbaiki</Label>
+          <Label x={340} y={80}>{t('guide.d.sshKey')}</Label>
+          <Label x={340} y={58}>{t('guide.d.checkFix')}</Label>
           <Arrow from={[448, 140]} to={[232, 140]} marker={m} dashed />
-          <Label x={340} y={166}>HTTPS (agen melapor)</Label>
-          <Label x={340} y={188}>garis putus: hanya bila agen dipasang</Label>
+          <Label x={340} y={166}>{t('guide.d.httpsReport')}</Label>
+          <Label x={340} y={188}>{t('guide.d.dashed')}</Label>
         </>
       )}
     </Frame>

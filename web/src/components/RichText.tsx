@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { t } from '@/i18n';
 
 type Block = { kind: 'h'; text: string } | { kind: 'p'; text: string } | { kind: 'ul' | 'ol'; items: string[] };
 
@@ -30,12 +31,12 @@ export function RichText({ text }: { text: string }) {
 }
 
 /** Isi panjang dipotong tingginya (memudar di bawah); tombol di bawahnya membuka semuanya. Isi pendek tampil utuh tanpa tombol. */
-export function Collapsible({ children, long, label = 'Tampilkan semua', height = '15em' }: { children: ReactNode; long: boolean; label?: string; height?: string }) {
+export function Collapsible({ children, long, label = t('shell.more.show'), height = '15em' }: { children: ReactNode; long: boolean; label?: string; height?: string }) {
   const [open, setOpen] = useState(false), cut = long && !open;
   return (
     <div className="collapsible">
       <div className={cut ? 'cbody cut' : 'cbody'} style={cut ? { maxHeight: height } : undefined}>{children}</div>
-      {long && <button type="button" className="linklike" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Ciutkan' : label}</button>}
+      {long && <button type="button" className="linklike" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('shell.more.hide') : label}</button>}
     </div>
   );
 }

@@ -77,6 +77,16 @@ AI Ops adalah aplikasi web yang dijalankan sendiri (self-hosted) untuk orang yan
 
 ## Mulai cepat
 
+### Satu perintah (tanpa Docker)
+
+```bash
+npx aiops-agent
+```
+
+Butuh Node.js 22 atau lebih baru. Perintah ini menyiapkan PostgreSQL tertanam, kunci enkripsi, dan password admin (ditampilkan sekali), lalu membuka **http://127.0.0.1:4317**. Data tersimpan di `~/.aiops-agent`; cadangkan folder itu, terutama `config.json`. Opsi: `--port`, `--host`, `--data`, `--no-open`, dan `reset-password`. Paketnya dibangun dengan `node scripts/build-npm.mjs` (lihat `cli/`).
+
+### Dengan Docker
+
 Butuh Docker dan Node.js 20 atau lebih baru (Node hanya untuk skrip pembuat rahasia).
 
 ```bash

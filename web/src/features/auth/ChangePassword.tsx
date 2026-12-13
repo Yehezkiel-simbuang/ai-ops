@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { IconCheck, IconClose, IconLock } from '@/components/icons';
 import { post } from '@/lib/api';
+import { t } from '@/i18n';
 
 export const DEFAULT_PASSWORD = '123456';
 export const MIN_LENGTH = 12;
@@ -15,10 +16,10 @@ export const MIN_LENGTH = 12;
 /** Aturan password baru, dalam urutan yang ditampilkan. `ok` hanya benar bila seluruh aturan terpenuhi. */
 export function passwordRules(current: string, next: string, again: string): Array<{ label: string; ok: boolean }> {
   return [
-    { label: `Minimal ${MIN_LENGTH} karakter`, ok: next.length >= MIN_LENGTH },
-    { label: 'Berbeda dari password saat ini', ok: next !== '' && next !== current },
-    { label: `Bukan password awal (${DEFAULT_PASSWORD})`, ok: next !== '' && next !== DEFAULT_PASSWORD },
-    { label: 'Pengulangan cocok', ok: next !== '' && next === again }
+    { label: t('auth.rule.min', { n: MIN_LENGTH }), ok: next.length >= MIN_LENGTH },
+    { label: t('auth.rule.diff'), ok: next !== '' && next !== current },
+    { label: t('auth.rule.notDefault', { pw: DEFAULT_PASSWORD }), ok: next !== '' && next !== DEFAULT_PASSWORD },
+    { label: t('auth.rule.match'), ok: next !== '' && next === again }
   ];
 }
 
@@ -27,21 +28,21 @@ export function ChangePasswordForm({ forced = false, onCancel }: { forced?: bool
   const client = useQueryClient(), navigate = useNavigate();
   const rules = passwordRules(current, next, again), valid = current !== '' && rules.every((r) => r.ok);
   const change = useAction(() => post('/api/account/password', { current, next }), {
-    success: 'Password diganti. Silakan masuk dengan password baru.',
+    success: t('auth.changed'),
     onSuccess: () => { client.clear(); navigate('/login', { replace: true }); }   // semua sesi lama dicabut server
   });
   const submit = (e: FormEvent) => { e.preventDefault(); if (valid) void change.mutateAsync(); };
   return (
     <form className="form" onSubmit={submit} autoComplete="off">
-      <Field label={forced ? 'Password saat ini (password awal)' : 'Password saat ini'}><input type="password" autoComplete="current-password" autoFocus value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
-      <Field label="Password baru"><input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
-      <Field label="Ulangi password baru"><input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></Field>
-      <ul className="rules" aria-label="Syarat password baru">
+      <Field label={forced ? t('auth.current.forced') : t('auth.current')}><input type="password" autoComplete="current-password" autoFocus value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
+      <Field label={t('auth.new')}><input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+      <Field label={t('auth.again')}><input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></Field>
+      <ul className="rules" aria-label={t('auth.rules')}>
         {rules.map((r) => <li key={r.label} className={r.ok ? 'ok' : ''}>{r.ok ? <IconCheck size={14} aria-hidden /> : <IconClose size={14} aria-hidden />}<span>{r.label}</span></li>)}
       </ul>
       <div className={onCancel ? "row actions" : "row"}>
-        <button type="submit" className="primary" disabled={!valid || change.isPending}><IconLock size={16} aria-hidden />Ganti password</button>
-        {onCancel && <Button icon={IconClose} onClick={onCancel}>Batal</Button>}
+        <button type="submit" className="primary" disabled={!valid || change.isPending}><IconLock size={16} aria-hidden />{t('auth.change')}</button>
+        {onCancel && <Button icon={IconClose} onClick={onCancel}>{t('auth.cancel')}</Button>}
       </div>
     </form>
   );
@@ -55,10 +56,10 @@ export function ForcedPasswordChange() {
     <div className="login-wrap single">
       <div className="login-card" role="main">
         <div className="login-logo"><Logo size={48} /></div>
-        <h1>Ganti password awal</h1>
-        <p className="note">Anda masuk dengan password awal. Demi keamanan, buat password baru sebelum memakai aplikasi. Aplikasi ini menyimpan kunci SSH dan kredensial server Anda.</p>
+        <h1>{t('auth.forced.title')}</h1>
+        <p className="note">{t('auth.forced.note')}</p>
         <ChangePasswordForm forced />
-        <button type="button" className="linklike" style={{ marginTop: 10 }} onClick={logout}>Keluar</button>
+        <button type="button" className="linklike" style={{ marginTop: 10 }} onClick={logout}>{t('auth.logout')}</button>
       </div>
     </div>
   );

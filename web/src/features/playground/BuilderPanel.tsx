@@ -6,6 +6,7 @@ import { Field } from '@/components/ui/Field';
 import { IconWrench } from '@/components/icons';
 import { post } from '@/lib/api';
 import type { ComposeAnalysis } from './types';
+import { t } from '@/i18n';
 
 export interface BuilderForm {
   image: string; port: number; replicas: number; lb: 'nginx' | 'haproxy'; db: '' | 'postgres' | 'mysql'; redis: boolean;
@@ -27,29 +28,29 @@ export function BuilderPanel({ onBuilt, onClose }: { onBuilt: (compose: string, 
   const build = useAction(() => post<{ compose: string; analysis: ComposeAnalysis }>('/api/playground/build', builderPayload(f)), { onSuccess: (r) => { onBuilt(r.compose, f.healthPath.trim()); onClose(); } });
   const num = (k: 'port' | 'replicas' | 'publishPort') => (e: React.ChangeEvent<HTMLInputElement>) => set({ [k]: Number(e.target.value) } as Partial<BuilderForm>);
   return (
-    <div className="panel form" aria-label="Perakit susunan">
-      <h3><IconWrench size={16} aria-hidden />Rakit dari komponen</h3>
+    <div className="panel form" aria-label={t('playground.builder.aria')}>
+      <h3><IconWrench size={16} aria-hidden />{t('playground.builder.title')}</h3>
       <div className="cols tight">
-        <Field label="Image aplikasi"><input className="mono" placeholder="ghcr.io/akun/aplikasi:1.0" value={f.image} onChange={(e) => set({ image: e.target.value })} /></Field>
-        <Field label="Port di dalam aplikasi"><input type="number" min={1} max={65535} value={f.port} onChange={num('port')} /></Field>
+        <Field label={t('playground.builder.image')}><input className="mono" placeholder={t('playground.builder.imagePh')} value={f.image} onChange={(e) => set({ image: e.target.value })} /></Field>
+        <Field label={t('playground.builder.port')}><input type="number" min={1} max={65535} value={f.port} onChange={num('port')} /></Field>
       </div>
       <div className="cols tight">
-        <Field label="Jumlah replika aplikasi (1-4)"><input type="number" min={1} max={4} value={f.replicas} onChange={num('replicas')} /></Field>
-        {f.replicas > 1 && <Field label="Load balancer"><select value={f.lb} onChange={(e) => set({ lb: e.target.value as BuilderForm['lb'] })}><option value="nginx">Nginx</option><option value="haproxy">HAProxy</option></select></Field>}
-        <Field label="Database"><select aria-label="Database" value={f.db} onChange={(e) => set({ db: e.target.value as BuilderForm['db'] })}><option value="">Tanpa database</option><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option></select></Field>
+        <Field label={t('playground.builder.replicas')}><input type="number" min={1} max={4} value={f.replicas} onChange={num('replicas')} /></Field>
+        {f.replicas > 1 && <Field label={t('playground.builder.lb')}><select value={f.lb} onChange={(e) => set({ lb: e.target.value as BuilderForm['lb'] })}><option value="nginx">Nginx</option><option value="haproxy">HAProxy</option></select></Field>}
+        <Field label={t('playground.builder.db')}><select aria-label={t('playground.builder.db')} value={f.db} onChange={(e) => set({ db: e.target.value as BuilderForm['db'] })}><option value="">{t('playground.builder.noDb')}</option><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option></select></Field>
       </div>
-      <label className="checkline"><input type="checkbox" checked={f.redis} onChange={(e) => set({ redis: e.target.checked })} /><span>Tambah Redis (REDIS_URL diisi otomatis)</span></label>
+      <label className="checkline"><input type="checkbox" checked={f.redis} onChange={(e) => set({ redis: e.target.checked })} /><span>{t('playground.builder.redis')}</span></label>
       <div className="cols tight">
-        <Field label="Batas CPU aplikasi (opsional)" hint="mis. 0.5"><input className="mono" value={f.cpus} onChange={(e) => set({ cpus: e.target.value })} /></Field>
-        <Field label="Batas memori aplikasi (opsional)" hint="mis. 512m"><input className="mono" value={f.memory} onChange={(e) => set({ memory: e.target.value })} /></Field>
-        {f.db && <Field label="Batas memori database (opsional)"><input className="mono" value={f.dbMemory} onChange={(e) => set({ dbMemory: e.target.value })} /></Field>}
+        <Field label={t('playground.builder.cpu')} hint={t('playground.builder.hintCpu')}><input className="mono" value={f.cpus} onChange={(e) => set({ cpus: e.target.value })} /></Field>
+        <Field label={t('playground.builder.mem')} hint={t('playground.builder.hintMem')}><input className="mono" value={f.memory} onChange={(e) => set({ memory: e.target.value })} /></Field>
+        {f.db && <Field label={t('playground.builder.dbMem')}><input className="mono" value={f.dbMemory} onChange={(e) => set({ dbMemory: e.target.value })} /></Field>}
       </div>
       <div className="cols tight">
-        <Field label="Path cek kesehatan"><input className="mono" placeholder="/health" value={f.healthPath} onChange={(e) => set({ healthPath: e.target.value })} /></Field>
-        <Field label="Port di server (dibuka)"><input type="number" min={1024} max={65535} value={f.publishPort} onChange={num('publishPort')} /></Field>
+        <Field label={t('playground.builder.health')}><input className="mono" placeholder="/health" value={f.healthPath} onChange={(e) => set({ healthPath: e.target.value })} /></Field>
+        <Field label={t('playground.builder.publish')}><input type="number" min={1024} max={65535} value={f.publishPort} onChange={num('publishPort')} /></Field>
       </div>
-      <p className="lbl">Aplikasi menerima DATABASE_URL dan REDIS_URL. Database memakai akun uji <code>app/app</code>, jadi pastikan aplikasi Anda membaca variabel itu. Compose hasilnya bisa Anda ubah lagi di kotak di bawah.</p>
-      <div className="row"><Button primary disabled={!f.image.trim()} onClick={() => build.mutateAsync()}>Buat Compose</Button><Button onClick={onClose}>Batal</Button></div>
+      <p className="lbl">{t('playground.builder.note1')}<code>app/app</code>{t('playground.builder.note2')}</p>
+      <div className="row"><Button primary disabled={!f.image.trim()} onClick={() => build.mutateAsync()}>{t('playground.builder.make')}</Button><Button onClick={onClose}>{t('playground.cancel')}</Button></div>
     </div>
   );
 }

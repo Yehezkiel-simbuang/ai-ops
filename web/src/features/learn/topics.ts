@@ -1,6 +1,8 @@
 // Materi pembelajaran (statis, tanpa model dan tanpa server): alur aplikasi dari sisi pengguna.
 // Simpul punya `at` (langkah ke berapa ia mulai muncul; 1 = sejak awal). Langkah menggerakkan paket dari simpul `from` ke `to`;
 // `down` menandai simpul yang mati sejak langkah itu.
+import { getLang, t } from '@/i18n';
+import { EN_TEXT } from './topics.en';
 export type Kind = 'cmd' | 'net' | 'disk' | 'proc' | 'ok';
 export type IconName = 'terminal' | 'laptop' | 'server' | 'cloud' | 'disk' | 'database' | 'cache' | 'engine' | 'container' | 'layers' | 'package' | 'file' | 'router';
 export interface TNode { id: string; label: string; sub?: string; icon: IconName; x: number; y: number; at?: number }
@@ -19,7 +21,7 @@ export interface Topic {
   problem?: string;                      // masalah yang dipecahkan
   myths?: Array<[string, string]>;       // salah kaprah: [anggapan keliru, kenyataan]
 }
-export const KIND_LABEL: Record<Kind, string> = { cmd: 'PERMINTAAN', net: 'JARINGAN', disk: 'DATA', proc: 'PROSES', ok: 'SELESAI' };
+export const KIND_LABEL: Record<Kind, string> = { cmd: t('learn.kind.cmd'), net: t('learn.kind.net'), disk: t('learn.kind.disk'), proc: t('learn.kind.proc'), ok: t('learn.kind.ok') };
 
 export const APP_TOPICS: Topic[] = [
   {
@@ -342,4 +344,16 @@ export const APP_TOPICS: Topic[] = [
   }
 ];
 
-export const TOPICS: Topic[] = [...APP_TOPICS];
+/** Teks topik menurut bahasa aktif: Indonesia memakai data asli, Inggris menimpa bidang teks dari topics.en.ts. */
+function localize(topic: Topic): Topic {
+  if (getLang() === 'id') return topic;
+  const x = EN_TEXT[topic.id];
+  if (!x) return topic;
+  return {
+    ...topic, category: x.category, title: x.title, sub: x.sub, overview: x.overview, problem: x.problem ?? topic.problem, facts: x.facts, myths: x.myths ?? topic.myths,
+    nodes: topic.nodes.map((n, i) => ({ ...n, label: x.nodes[i]?.[0] ?? n.label, sub: x.nodes[i]?.[1] ?? n.sub })),
+    steps: topic.steps.map((s, i) => ({ ...s, ...x.steps[i] }))
+  };
+}
+
+export const TOPICS: Topic[] = APP_TOPICS.map(localize);

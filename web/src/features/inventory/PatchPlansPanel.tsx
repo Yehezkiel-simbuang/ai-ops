@@ -7,17 +7,18 @@ import { PlanStatusBadge } from '@/components/StatusBadges';
 import { DataGrid, type Column } from '@/components/ui/DataGrid';
 import { Fold } from '@/components/ui/Fold';
 import { ago } from '@/lib/format';
+import { t } from '@/i18n';
 
 const ORDER: Record<string, number> = { executing: 0, approved: 0, proposed: 1, failed: 2, done: 3, rejected: 4, superseded: 5 };
-const progress = (p: PatchPlanItem): string => (p.status === 'proposed' || p.status === 'superseded' || p.status === 'rejected' ? '-' : `${p.steps_done} dari ${p.steps_total} langkah`);
+const progress = (p: PatchPlanItem): string => (p.status === 'proposed' || p.status === 'superseded' || p.status === 'rejected' ? '-' : t('inventory.plans.progress', { done: p.steps_done, total: p.steps_total }));
 
 const columns: Array<Column<PatchPlanItem>> = [
-  { id: 'status', header: 'Status', sort: (p) => ORDER[p.status] ?? 9, cell: (p) => <PlanStatusBadge status={p.status} /> },
-  { id: 'plan', header: 'Rencana', sort: (p) => p.id, cell: (p) => <><Link to={`/patch/${p.id}`}><strong>#{p.id} {p.title}</strong></Link>{p.summary && <div className="lbl">{p.summary}</div>}</> },
-  { id: 'server', header: 'Server', sort: (p) => p.server_name, cell: (p) => p.server_name },
-  { id: 'pkg', header: 'Paket', sort: (p) => p.packages ?? -1, cell: (p) => (p.packages == null ? '-' : `${p.packages}${p.security ? ` (${p.security} keamanan)` : ''}`) },
-  { id: 'prog', header: 'Kemajuan', cell: (p) => <span className="lbl">{progress(p)}</span> },
-  { id: 'when', header: 'Terakhir berubah', sort: (p) => p.updated, cell: (p) => <span className="lbl">{ago(p.updated)}{p.approved_by ? ` | disetujui ${p.approved_by}` : ''}</span> }
+  { id: 'status', header: t('inventory.plans.cStatus'), sort: (p) => ORDER[p.status] ?? 9, cell: (p) => <PlanStatusBadge status={p.status} /> },
+  { id: 'plan', header: t('inventory.plans.cPlan'), sort: (p) => p.id, cell: (p) => <><Link to={`/patch/${p.id}`}><strong>#{p.id} {p.title}</strong></Link>{p.summary && <div className="lbl">{p.summary}</div>}</> },
+  { id: 'server', header: t('inventory.plans.cServer'), sort: (p) => p.server_name, cell: (p) => p.server_name },
+  { id: 'pkg', header: t('inventory.plans.cPkg'), sort: (p) => p.packages ?? -1, cell: (p) => (p.packages == null ? '-' : p.security ? t('inventory.plans.pkgSec', { n: p.packages, s: p.security }) : `${p.packages}`) },
+  { id: 'prog', header: t('inventory.plans.cProg'), cell: (p) => <span className="lbl">{progress(p)}</span> },
+  { id: 'when', header: t('inventory.plans.cWhen'), sort: (p) => p.updated, cell: (p) => <span className="lbl">{ago(p.updated)}{p.approved_by ? t('inventory.plans.approvedBy', { who: p.approved_by }) : ''}</span> }
 ];
 
 export function PatchPlansPanel() {
@@ -25,12 +26,12 @@ export function PatchPlansPanel() {
   if (!query.data?.length) return null;   // belum pernah ada rencana: bagian ini tidak perlu tampil
   const plans = query.data, count = (...s: string[]) => plans.filter((p) => s.includes(p.status)).length;
   const draft = count('proposed'), running = count('approved', 'executing'), failed = count('failed');
-  const hint = [running ? `${running} berjalan` : '', draft ? `${draft} draf` : '', failed ? `${failed} gagal` : '', `${count('done')} selesai`].filter(Boolean).join(', ');
+  const hint = [running ? t('inventory.plans.running', { n: running }) : '', draft ? t('inventory.plans.draft', { n: draft }) : '', failed ? t('inventory.plans.failedN', { n: failed }) : '', t('inventory.plans.doneN', { n: count('done') })].filter(Boolean).join(', ');
   return (
-    <Fold title="Rencana patch" hint={hint} open={running > 0 || draft > 0 || failed > 0}>
-      <DataGrid label="Rencana patch" rows={plans} columns={columns} rowKey={(p) => p.id} defaultSort={{ id: 'status', dir: 'asc' }} storageKey="aiops.patchplans.size" empty="" />
+    <Fold title={t('inventory.plans.title')} hint={hint} open={running > 0 || draft > 0 || failed > 0}>
+      <DataGrid label={t('inventory.plans.title')} rows={plans} columns={columns} rowKey={(p) => p.id} defaultSort={{ id: 'status', dir: 'asc' }} storageKey="aiops.patchplans.size" empty="" />
       <p className="lbl" style={{ marginTop: 8 }}>
-        <b>Draf</b>: rencana sudah disusun tetapi belum Anda setujui, jadi belum ada yang dijalankan di server. <b>Berjalan</b>: sudah disetujui dan langkahnya sedang dikerjakan. <b>Selesai</b>, <b>Gagal</b> (berhenti di langkah yang gagal), <b>Ditolak</b>, dan <b>Digantikan</b> (diganti rencana yang lebih baru untuk server yang sama).
+        <b>{t('inventory.plans.dDraft')}</b>{t('inventory.plans.dDraftBody')}<b>{t('inventory.plans.dRunning')}</b>{t('inventory.plans.dRunningBody')}<b>{t('inventory.plans.dDone')}</b>, <b>{t('inventory.plans.dFailed')}</b>{t('inventory.plans.dFailedBody')}<b>{t('inventory.plans.dRejected')}</b>, {t('inventory.plans.and')} <b>{t('inventory.plans.dSuperseded')}</b>{t('inventory.plans.dSupersededBody')}
       </p>
     </Fold>
   );

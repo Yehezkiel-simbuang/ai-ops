@@ -1,6 +1,7 @@
 // Grafik ringan berbasis SVG/CSS (tanpa pustaka grafik).
 import type { ReactNode } from 'react';
 import type { SeriesPoint } from '@/api/types';
+import { t } from '@/i18n';
 
 const W = 300, H = 56;
 
@@ -17,8 +18,8 @@ export function Spark({ label, unit, series, warnAt = 0, format = String }: { la
           <polygon className="area" points={`0,${H} ${pts.join(' ')} ${W},${H}`} />
           <polyline points={pts.join(' ')} />
         </svg>
-      ) : <div className="lbl" style={{ padding: '14px 0' }}>Belum cukup data</div>}
-      <div className="lbl">{values.length ? `min ${Math.min(...values)} | maks ${Math.max(...values)} | ${values.length} sampel` : ''}</div>
+      ) : <div className="lbl" style={{ padding: '14px 0' }}>{t('shell.chart.noData')}</div>}
+      <div className="lbl">{values.length ? t('shell.chart.range', { min: Math.min(...values), max: Math.max(...values), n: values.length }) : ''}</div>
     </div>
   );
 }
@@ -31,7 +32,7 @@ export function DayBars({ days, label }: { days: DayBar[]; label: string }) {
   return (
     <div className="daybars" role="img" aria-label={label}>
       {days.map((d) => (
-        <div key={d.day} className="col" title={`${d.day}: ${d.input} masuk, ${d.output} keluar`}>
+        <div key={d.day} className="col" title={t('shell.chart.day', { day: d.day, input: d.input, output: d.output })}>
           <i style={{ height: `${(d.output / max) * 100}%`, background: 'var(--c-out)' }} />
           <i style={{ height: `${(d.input / max) * 100}%`, background: 'var(--c-in)' }} />
         </div>

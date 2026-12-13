@@ -9,17 +9,18 @@ import { IconGauge, IconInfo, IconPlus } from '@/components/icons';
 import { ago } from '@/lib/format';
 import { loadQ } from './queries';
 import type { LoadTestStatus, TestStatus } from './types';
+import { t as tr } from '@/i18n';
 
 export const STATUS_BADGE: Record<TestStatus, [Tone, string]> = {
-  draft: ['mute', 'Draf'], queued: ['warn', 'Antre'], running: ['acc', 'Berjalan'], done: ['ok', 'Selesai'], failed: ['bad', 'Gagal'], cancelled: ['mute', 'Dibatalkan']
+  draft: ['mute', tr('loadtest.st.draft')], queued: ['warn', tr('loadtest.st.queued')], running: ['acc', tr('loadtest.st.running')], done: ['ok', tr('loadtest.st.done')], failed: ['bad', tr('loadtest.st.failed')], cancelled: ['mute', tr('loadtest.st.cancelled')]
 };
 
 function RunnerStatus({ status }: { status: LoadTestStatus | undefined }) {
   if (!status) return null;
-  if (!status.enabled) return <Hint icon={IconInfo}><span>Uji beban belum aktif: rahasia runner belum disetel. Jalankan <code>node scripts/init-secrets.mjs</code> (membuat <code>secrets/loadgen_secret.txt</code>), lalu <code>docker compose --profile loadtest up -d --build</code>.</span></Hint>;
-  if (!status.runner.online) return <Hint icon={IconInfo}><span>Runner pembangkit beban belum terhubung. Nyalakan dengan <code>docker compose --profile loadtest up -d --build</code>. Uji yang sudah disetujui akan menunggu sampai runner online.</span></Hint>;
+  if (!status.enabled) return <Hint icon={IconInfo}><span>{tr('loadtest.list.disabled1')}<code>node scripts/init-secrets.mjs</code>{tr('loadtest.list.disabled2')}<code>secrets/loadgen_secret.txt</code>{tr('loadtest.list.disabled3')}<code>docker compose --profile loadtest up -d --build</code>{tr('loadtest.list.disabled4')}</span></Hint>;
+  if (!status.runner.online) return <Hint icon={IconInfo}><span>{tr('loadtest.list.offline1')}<code>docker compose --profile loadtest up -d --build</code>{tr('loadtest.list.offline2')}</span></Hint>;
   const i = status.runner.info;
-  return <p className="lbl" style={{ marginBottom: 12 }}><Badge tone="ok">runner online</Badge> {i ? `${i.k6} | ${i.cpus} CPU` : ''}</p>;
+  return <p className="lbl" style={{ marginBottom: 12 }}><Badge tone="ok">{tr('loadtest.list.online')}</Badge> {i ? `${i.k6} | ${i.cpus} CPU` : ''}</p>;
 }
 
 export function LoadTestsPage() {
@@ -29,23 +30,23 @@ export function LoadTestsPage() {
   if (params.get('target')) return <Navigate to={`/uji-beban/baru?${params.toString()}`} replace />;   // dari tombol Uji beban di Playground: lanjut ke halaman uji baru dengan isian terisi
   return (
     <>
-      <PageHead title="Uji beban" icon={IconGauge}>
-        {picked.length >= 2 && <Button onClick={() => navigate(`/uji-beban/banding?ids=${picked.join(',')}`)}>Bandingkan ({picked.length})</Button>}
-        <Button primary icon={IconPlus} disabled={!status.data?.enabled} onClick={() => navigate('/uji-beban/baru')}>Uji baru</Button>
+      <PageHead title={tr('loadtest.list.title')} icon={IconGauge}>
+        {picked.length >= 2 && <Button onClick={() => navigate(`/uji-beban/banding?ids=${picked.join(',')}`)}>{tr('loadtest.list.compare', { n: picked.length })}</Button>}
+        <Button primary icon={IconPlus} disabled={!status.data?.enabled} onClick={() => navigate('/uji-beban/baru')}>{tr('loadtest.list.new')}</Button>
       </PageHead>
-      <p className="note" style={{ marginBottom: 12 }}>Menaikkan beban bertahap ke server uji (bukan produksi) dan mencatat di mana ia mulai tidak sehat. Hasilnya <b>terukur</b>, bukan perkiraan. Tiap uji menunggu persetujuan Anda sebelum berjalan.</p>
+      <p className="note" style={{ marginBottom: 12 }}>{tr('loadtest.list.note1')}<b>{tr('loadtest.list.note2')}</b>{tr('loadtest.list.note3')}</p>
       <RunnerStatus status={status.data} />
       <Async query={list}>{(tests) => tests.length ? (
         <List>{tests.map((t) => {
           const [tone, label] = STATUS_BADGE[t.status];
           return (
-            <Item key={t.id} to={`/uji-beban/${t.id}`} title={t.name} sub={[`${t.target} | ${t.stages.length} tahap, puncak ${Math.max(...t.stages.map((s) => s.vus))} pengguna | ${ago(t.created)}`, t.stageCount ? t.analysis.verdict.title : t.error]}>
-              {t.status === 'done' && <label className="checkline" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Pilih ${t.name} untuk dibandingkan`} checked={picked.includes(t.id)} onChange={() => toggle(t.id)} /><span className="lbl">banding</span></label>}
+            <Item key={t.id} to={`/uji-beban/${t.id}`} title={t.name} sub={[tr('loadtest.list.sub', { target: t.target, n: t.stages.length, peak: Math.max(...t.stages.map((s) => s.vus)), ago: ago(t.created) }), t.stageCount ? t.analysis.verdict.title : t.error]}>
+              {t.status === 'done' && <label className="checkline" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={tr('loadtest.list.pickAria', { name: t.name })} checked={picked.includes(t.id)} onChange={() => toggle(t.id)} /><span className="lbl">{tr('loadtest.list.compareLbl')}</span></label>}
               <Badge tone={tone}>{label}{t.status === 'running' ? ` ${t.stageCount}/${t.stages.length}` : ''}</Badge>
             </Item>
           );
         })}</List>
-      ) : <Empty>Belum ada uji beban. Tekan "Uji baru" untuk membuat yang pertama.</Empty>}</Async>
+      ) : <Empty>{tr('loadtest.list.empty')}</Empty>}</Async>
     </>
   );
 }

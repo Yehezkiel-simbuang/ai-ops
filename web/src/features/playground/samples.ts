@@ -1,11 +1,13 @@
+import { t } from '@/i18n';
+
 // Contoh Compose untuk mengisi formulir. Sengaja kecil dan memakai image publik bertanda versi.
 /** name = nama bawaan susunan; harus lolos aturan nama di server (huruf, angka, spasi, titik, minus, garis bawah). */
 export interface Sample { id: string; label: string; name: string; description: string; parts: string[]; compose: string; health: string }
 
 export const SAMPLES: Sample[] = [
   {
-    id: 'web-redis', label: 'Web sederhana + Redis', name: 'Web dan Redis',
-    description: 'Satu web server dengan cache Redis. Pilihan paling aman untuk mencoba Playground pertama kali.',
+    id: 'web-redis', label: t('playground.sample.web-redis'), name: t('playground.sample.web-redis.name'),
+    description: t('playground.sample.web-redis.d'),
     parts: ['nginx', 'redis'],
     health: '/',
     compose: `services:
@@ -26,8 +28,8 @@ export const SAMPLES: Sample[] = [
 `
   },
   {
-    id: 'lb', label: 'Dua web di belakang load balancer', name: 'Dua web dan load balancer',
-    description: 'Dua web server dengan HAProxy di depannya. Untuk melihat bagaimana beban dibagi dan apa yang terjadi bila satu web mati.',
+    id: 'lb', label: t('playground.sample.lb'), name: t('playground.sample.lb.name'),
+    description: t('playground.sample.lb.d'),
     parts: ['nginx', 'nginx', 'haproxy'],
     health: '/',
     compose: `services:

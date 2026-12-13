@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { IconClose } from '../icons';
+import { t } from '@/i18n';
 
 /** Tempat judul di header modal; undefined = tidak sedang di dalam modal. */
 const HeadSlot = createContext<HTMLElement | null | undefined>(undefined);
@@ -30,7 +31,7 @@ export function Modal({ open, onClose, children, wide = false }: { open: boolean
           {/* ditulis setelah isi (ditampilkan di atas lewat CSS), supaya fokus awal jatuh ke kolom atau tombol pertama, bukan ke tombol tutup */}
           <div className="dlg-head">
             <div className="dlg-title" ref={setSlot} />
-            <button type="button" className="icon-btn" aria-label="Tutup dialog" title="Tutup (Esc)" onClick={onClose}><IconClose size={15} aria-hidden /></button>
+            <button type="button" className="icon-btn" aria-label={t('shell.modal.close')} title={t('shell.modal.closeEsc')} onClick={onClose}><IconClose size={15} aria-hidden /></button>
           </div>
         </>
       )}

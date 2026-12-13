@@ -2,6 +2,7 @@
 import type { Alert, Level, Overview } from '@/api/types';
 import type { Verdict } from '@/components/VerdictBanner';
 import { RANK } from '@/lib/levels';
+import { locale, t } from '@/i18n';
 
 type OverviewServer = Overview['servers'][number];
 
@@ -11,7 +12,7 @@ export const serverRank = (s: Pick<OverviewServer, 'status' | 'open_alerts'>): n
 
 /** Yang paling bermasalah di atas; sama berat: peringatan terbanyak, lalu nama. */
 export const sortServers = (servers: OverviewServer[]): OverviewServer[] =>
-  [...servers].sort((a, b) => serverRank(a) - serverRank(b) || b.open_alerts - a.open_alerts || a.name.localeCompare(b.name, 'id', { numeric: true }));
+  [...servers].sort((a, b) => serverRank(a) - serverRank(b) || b.open_alerts - a.open_alerts || a.name.localeCompare(b.name, locale(), { numeric: true }));
 
 /** Paling parah dulu, lalu yang terbaru. */
 export const sortAlerts = (alerts: Alert[]): Alert[] => [...alerts].sort((a, b) => (RANK[b.level] ?? 0) - (RANK[a.level] ?? 0) || b.ts - a.ts);
@@ -26,12 +27,12 @@ export function fleet(o: Overview): Fleet {
   const critical = o.alerts.filter((a) => a.level === 'critical').length + o.incidents.filter((i) => incidentLevel(i) === 'critical').length;
   const major = o.alerts.filter((a) => a.level === 'major').length + o.incidents.filter((i) => incidentLevel(i) === 'major').length;
   const needsYou = o.pending.length + o.incidents.filter((i) => RANK[incidentLevel(i)] >= RANK.major).length + (o.maintenance.overdue > 0 ? 1 : 0);
-  const parts = [counts.sehat && `${counts.sehat} sehat`, counts.peringatan && `${counts.peringatan} perlu perhatian`, counts.down && `${counts.down} tidak terjangkau`, counts.belum && `${counts.belum} belum ada data`].filter(Boolean).join(', ');
-  const more = o.pending.length ? ` ${o.pending.length} perintah menunggu persetujuan Anda.` : '';
-  if (!o.servers.length) return { verdict: 'nodata', headline: 'Belum ada server', detail: 'Tambahkan server pertama untuk mulai memantau.', counts, needsYou };
-  if (counts.down) return { verdict: 'down', headline: `${counts.down} server tidak terjangkau`, detail: `${parts}.${more}`, counts, needsYou };
-  if (critical) return { verdict: 'crit', headline: 'Ada yang Critical', detail: `${critical} Critical${major ? ` dan ${major} Major` : ''}. ${parts}.${more}`, counts, needsYou };
-  if (major || counts.peringatan) return { verdict: 'warn', headline: 'Perlu perhatian', detail: `${parts}.${more}`, counts, needsYou };
-  if (counts.belum === o.servers.length) return { verdict: 'nodata', headline: 'Belum ada data', detail: `Server belum diperiksa. Buka Monitor lalu tekan "Periksa sekarang".${more}`, counts, needsYou };
-  return { verdict: 'ok', headline: 'Semua server sehat', detail: `${parts}.${more}`, counts, needsYou };
+  const parts = [counts.sehat && t('overview.fleet.healthy', { n: counts.sehat }), counts.peringatan && t('overview.fleet.attention', { n: counts.peringatan }), counts.down && t('overview.fleet.down', { n: counts.down }), counts.belum && t('overview.fleet.nodata', { n: counts.belum })].filter(Boolean).join(', ');
+  const more = o.pending.length ? t('overview.fleet.pending', { n: o.pending.length }) : '';
+  if (!o.servers.length) return { verdict: 'nodata', headline: t('overview.fleet.none'), detail: t('overview.fleet.noneDetail'), counts, needsYou };
+  if (counts.down) return { verdict: 'down', headline: t('overview.fleet.downHead', { n: counts.down }), detail: `${parts}.${more}`, counts, needsYou };
+  if (critical) return { verdict: 'crit', headline: t('overview.fleet.critHead'), detail: `${t('overview.fleet.critN', { n: critical })}${major ? t('overview.fleet.andMajor', { n: major }) : ''}. ${parts}.${more}`, counts, needsYou };
+  if (major || counts.peringatan) return { verdict: 'warn', headline: t('overview.fleet.warnHead'), detail: `${parts}.${more}`, counts, needsYou };
+  if (counts.belum === o.servers.length) return { verdict: 'nodata', headline: t('overview.fleet.nodataHead'), detail: `${t('overview.fleet.nodataDetail')}${more}`, counts, needsYou };
+  return { verdict: 'ok', headline: t('overview.fleet.okHead'), detail: `${parts}.${more}`, counts, needsYou };
 }

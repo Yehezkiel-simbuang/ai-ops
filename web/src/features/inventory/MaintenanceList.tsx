@@ -12,36 +12,37 @@ import { ModalTitle } from '@/components/ui/Modal';
 import { IconCheck, IconClose, IconTimer, IconTrash } from '@/components/icons';
 import { del, post } from '@/lib/api';
 import { dateInputToMs, dateStr, dueText } from '@/lib/format';
+import { t } from '@/i18n';
 
 const STATUS_TONE: Record<MaintenanceTask['status'], Tone> = { terlambat: 'bad', segera: 'warn', ok: 'ok', nonaktif: 'mute' };
 const refreshKeys = (serverId: number) => [['maintenance'], ['servers', serverId, 'tasks'], ['servers', serverId, 'task-log'], ['inventory'], ['overview']];
 
 /** Tombol aksi satu tugas; dipakai di daftar (halaman server) dan di tabel Pemeliharaan. */
-export function TaskActions({ t }: { t: MaintenanceTask }) {
-  const { confirm, promptText } = useDialogs(), invalidate = refreshKeys(t.server_id);
+export function TaskActions({ task }: { task: MaintenanceTask }) {
+  const { confirm, promptText } = useDialogs(), invalidate = refreshKeys(task.server_id);
   const complete = useAction(async () => {
-    const notes = await promptText('Catatan pengerjaan (opsional).', 'Catatan');
+    const notes = await promptText(t('inventory.task.notesPrompt'), t('inventory.task.notesBtn'));
     if (notes === null) return null;
-    return post(`/api/maintenance/${t.id}/complete`, { notes });
-  }, { invalidate, success: (r) => (r ? 'Dicatat selesai' : null) });
-  const snooze = useAction(() => post(`/api/maintenance/${t.id}/snooze`, { days: 7 }), { invalidate });
-  const remove = useAction(async () => { if (await confirm(`Hapus tugas "${t.title}"?`, 'Hapus')) await del(`/api/maintenance/${t.id}`); }, { invalidate });
+    return post(`/api/maintenance/${task.id}/complete`, { notes });
+  }, { invalidate, success: (r) => (r ? t('inventory.task.logged') : null) });
+  const snooze = useAction(() => post(`/api/maintenance/${task.id}/snooze`, { days: 7 }), { invalidate });
+  const remove = useAction(async () => { if (await confirm(t('inventory.task.confirmDel', { title: task.title }), t('inventory.task.delete'))) await del(`/api/maintenance/${task.id}`); }, { invalidate });
   return (
     <div className="acts">
-      <button type="button" className="icon-btn" aria-label={`Selesai ${t.title}`} title="Tandai selesai" onClick={() => complete.mutateAsync()}><IconCheck size={15} aria-hidden /></button>
-      <Menu label={`Aksi lain ${t.title}`} items={[
-        { label: 'Tunda 7 hari', icon: IconTimer, onSelect: () => snooze.mutateAsync() },
-        { label: 'Hapus', icon: IconTrash, danger: true, onSelect: () => remove.mutateAsync() }
+      <button type="button" className="icon-btn" aria-label={t('inventory.task.doneLabel', { title: task.title })} title={t('inventory.task.markDone')} onClick={() => complete.mutateAsync()}><IconCheck size={15} aria-hidden /></button>
+      <Menu label={t('inventory.task.more', { title: task.title })} items={[
+        { label: t('inventory.task.snooze'), icon: IconTimer, onSelect: () => snooze.mutateAsync() },
+        { label: t('inventory.task.delete'), icon: IconTrash, danger: true, onSelect: () => remove.mutateAsync() }
       ]} />
     </div>
   );
 }
 
-export const taskWhen = (t: MaintenanceTask) => `${t.category || ''}${t.every_days ? ` | tiap ${t.every_days} hari` : ' | sekali'} | jatuh tempo ${dateStr(t.due_at)}${t.last_done ? ` | terakhir ${dateStr(t.last_done)}` : ''}`;
-export const taskBadges = (t: MaintenanceTask) => (
+export const taskWhen = (x: MaintenanceTask) => `${x.category || ''}${x.every_days ? t('inventory.task.every', { n: x.every_days }) : t('inventory.task.once')}${t('inventory.task.dueOn', { date: dateStr(x.due_at) })}${x.last_done ? t('inventory.task.lastOn', { date: dateStr(x.last_done) }) : ''}`;
+export const taskBadges = (x: MaintenanceTask) => (
   <>
-    <Badge tone={STATUS_TONE[t.status] ?? 'mute'}>{dueText(t.due_at)}</Badge>
-    {t.priority === 'tinggi' && <Badge tone="bad">prioritas tinggi</Badge>}
+    <Badge tone={STATUS_TONE[x.status] ?? 'mute'}>{dueText(x.due_at)}</Badge>
+    {x.priority === 'tinggi' && <Badge tone="bad">{t('inventory.task.highPriority')}</Badge>}
   </>
 );
 
@@ -49,18 +50,18 @@ export function TaskForm({ serverId, onClose, bare = false }: { serverId: number
   const { values, bind } = useForm({ title: '', description: '', every: '', due: '', priority: 'normal' });
   const save = useAction(() => post(`/api/servers/${serverId}/maintenance`, {
     title: values.title, description: values.description, every_days: values.every === '' ? null : Number(values.every), due_at: dateInputToMs(String(values.due)), priority: values.priority
-  } satisfies NewTask), { success: 'Tugas ditambahkan', invalidate: refreshKeys(serverId), onSuccess: onClose });
+  } satisfies NewTask), { success: t('inventory.task.added'), invalidate: refreshKeys(serverId), onSuccess: onClose });
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      {!bare && <ModalTitle><IconTimer size={16} aria-hidden />Tugas pemeliharaan baru</ModalTitle>}
-      <Field label="Judul"><input required placeholder="mis. Ganti baterai UPS" {...bind('title')} /></Field>
-      <Field label="Keterangan"><input {...bind('description')} /></Field>
+      {!bare && <ModalTitle><IconTimer size={16} aria-hidden />{t('inventory.task.newTitle')}</ModalTitle>}
+      <Field label={t('inventory.task.title')}><input required placeholder={t('inventory.task.titlePh')} {...bind('title')} /></Field>
+      <Field label={t('inventory.task.desc')}><input {...bind('description')} /></Field>
       <div className="cols tight">
-        <Field label="Ulangi tiap (hari)"><input type="number" min={1} max={3650} placeholder="kosong = sekali" {...bind('every')} /></Field>
-        <Field label="Jatuh tempo pertama"><input type="date" {...bind('due')} /></Field>
+        <Field label={t('inventory.task.repeat')}><input type="number" min={1} max={3650} placeholder={t('inventory.task.repeatPh')} {...bind('every')} /></Field>
+        <Field label={t('inventory.task.firstDue')}><input type="date" {...bind('due')} /></Field>
       </div>
-      <Field label="Prioritas"><select {...bind('priority')}>{['normal', 'tinggi', 'rendah'].map((p) => <option key={p}>{p}</option>)}</select></Field>
-      <div className="row actions"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />Simpan</button><Button icon={IconClose} onClick={onClose}>Batal</Button></div>
+      <Field label={t('inventory.task.priority')}><select {...bind('priority')}>{([['normal', t('inventory.task.pNormal')], ['tinggi', t('inventory.task.pHigh')], ['rendah', t('inventory.task.pLow')]] as const).map(([p, l]) => <option key={p} value={p}>{l}</option>)}</select></Field>
+      <div className="row actions"><button type="submit" className="primary" disabled={save.isPending}><IconCheck size={16} aria-hidden />{t('inventory.task.save')}</button><Button icon={IconClose} onClick={onClose}>{t('inventory.task.cancel')}</Button></div>
     </form>
   );
 }
@@ -68,15 +69,15 @@ export function TaskForm({ serverId, onClose, bare = false }: { serverId: number
 export function TemplatePicker({ serverId }: { serverId: number }) {
   const templates = useQuery(q.maintenanceTemplates()), [chosen, setChosen] = useState<string[]>([]);
   const add = useAction(() => post<{ added: unknown[] }>(`/api/servers/${serverId}/maintenance/templates`, { ids: chosen }), {
-    success: (r) => `${r.added.length} tugas ditambahkan`, invalidate: refreshKeys(serverId), onSuccess: () => setChosen([])
+    success: (r) => t('inventory.task.tplAdded', { n: r.added.length }), invalidate: refreshKeys(serverId), onSuccess: () => setChosen([])
   });
   const toggle = (id: string, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
   return (
     <details style={{ marginTop: 14 }}>
-      <summary>Tambah dari templat standar</summary>
+      <summary>{t('inventory.task.tplSummary')}</summary>
       <div className="body">
-        {templates.data?.map((t) => <label key={t.id} className="checkline"><input type="checkbox" checked={chosen.includes(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} /><span>{t.title} (tiap {t.every_days} hari)</span></label>)}
-        <div className="row"><Button icon={IconCheck} onClick={async () => { if (chosen.length) await add.mutateAsync(); }}>Tambahkan yang dicentang</Button></div>
+        {templates.data?.map((tpl) => <label key={tpl.id} className="checkline"><input type="checkbox" checked={chosen.includes(tpl.id)} onChange={(e) => toggle(tpl.id, e.target.checked)} /><span>{t('inventory.task.tplItem', { title: tpl.title, n: tpl.every_days })}</span></label>)}
+        <div className="row"><Button icon={IconCheck} onClick={async () => { if (chosen.length) await add.mutateAsync(); }}>{t('inventory.task.tplAdd')}</Button></div>
       </div>
     </details>
   );

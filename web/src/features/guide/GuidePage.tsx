@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHead, Section } from '@/components/ui/Layout';
 import { IconBook } from '@/components/icons';
+import { t } from '@/i18n';
 import { SECTIONS } from './content';
 
 export function GuidePage() {
@@ -12,7 +13,7 @@ export function GuidePage() {
   useEffect(() => { if (target && SECTIONS.some((s) => s.id === target)) document.getElementById(`panduan-${target}`)?.scrollIntoView?.({ block: 'start' }); }, [target]);
   return (
     <>
-      <PageHead title="Panduan" icon={IconBook} />
+      <PageHead title={t('guide.page.title')} icon={IconBook} />
       <div className="cols wide-left">
         <div className="guide">
           {SECTIONS.map((s, i) => (
@@ -21,8 +22,8 @@ export function GuidePage() {
             </div>
           ))}
         </div>
-        <nav aria-label="Daftar isi panduan" className="panel guide-toc">
-          <h2>Daftar isi</h2>
+        <nav aria-label={t('guide.page.tocAria')} className="panel guide-toc">
+          <h2>{t('guide.page.toc')}</h2>
           <ol style={{ margin: 0, paddingLeft: 18 }}>
             {SECTIONS.map((s) => <li key={s.id}><button type="button" className="linklike" aria-current={active === s.id ? 'true' : undefined} onClick={() => go(s.id)}>{s.title}</button></li>)}
           </ol>

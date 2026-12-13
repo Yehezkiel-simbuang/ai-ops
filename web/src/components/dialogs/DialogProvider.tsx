@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Modal, ModalTitle } from '../ui/Modal';
 import { IconCheck, IconClose, IconCopy, IconKey, IconLock } from '../icons';
+import { t } from '@/i18n';
 
 const SECRET_VISIBLE_MS = 30_000;
 
@@ -46,7 +47,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<Dialogs>(() => ({
-    confirm: (message, confirmLabel = 'Lanjutkan') => new Promise((resolve) => setActive({ kind: 'confirm', message, confirmLabel, resolve })),
+    confirm: (message, confirmLabel = t('shell.dlg.continue')) => new Promise((resolve) => setActive({ kind: 'confirm', message, confirmLabel, resolve })),
     askPassword: (message) => new Promise((resolve) => setActive({ kind: 'password', message, resolve })),
     promptText: (message, label) => new Promise((resolve) => setActive({ kind: 'prompt', message, label, resolve })),
     showSecret: (title, sub, secret) => setActive({ kind: 'secret', title, sub, secret }),
@@ -58,8 +59,8 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
       <Modal open={active !== null} onClose={dismiss}>
         {active?.kind === 'confirm' && <ConfirmBody a={active} close={() => setActive(null)} />}
-        {active?.kind === 'password' && <TextBody a={active} secret title="Konfirmasi password" label="Password akun Anda" confirmLabel="Konfirmasi" icon="lock" close={() => setActive(null)} />}
-        {active?.kind === 'prompt' && <TextBody a={active} title="Catatan" label={active.label} confirmLabel="Simpan" icon="check" close={() => setActive(null)} />}
+        {active?.kind === 'password' && <TextBody a={active} secret title={t('shell.dlg.passTitle')} label={t('shell.dlg.passLabel')} confirmLabel={t('shell.dlg.confirm')} icon="lock" close={() => setActive(null)} />}
+        {active?.kind === 'prompt' && <TextBody a={active} title={t('shell.dlg.noteTitle')} label={active.label} confirmLabel={t('shell.dlg.save')} icon="check" close={() => setActive(null)} />}
         {active?.kind === 'secret' && <SecretBody a={active} close={() => setActive(null)} />}
       </Modal>
     </Ctx.Provider>
@@ -70,9 +71,9 @@ function ConfirmBody({ a, close }: { a: Extract<Active, { kind: 'confirm' }>; cl
   const done = (ok: boolean) => { a.resolve(ok); close(); };
   return (
     <div className="form">
-      <ModalTitle><IconCheck size={16} aria-hidden />Konfirmasi</ModalTitle>
+      <ModalTitle><IconCheck size={16} aria-hidden />{t('shell.dlg.confirm')}</ModalTitle>
       <div className="note" style={{ whiteSpace: 'pre-line' }}>{a.message}</div>
-      <div className="row actions"><Button primary icon={IconCheck} onClick={() => done(true)}>{a.confirmLabel}</Button><Button icon={IconClose} onClick={() => done(false)}>Batal</Button></div>
+      <div className="row actions"><Button primary icon={IconCheck} onClick={() => done(true)}>{a.confirmLabel}</Button><Button icon={IconClose} onClick={() => done(false)}>{t('shell.dlg.cancel')}</Button></div>
     </div>
   );
 }
@@ -90,7 +91,7 @@ function TextBody({ a, secret, title, label, confirmLabel, icon, close }: {
       <Field label={label}>
         <input autoFocus type={secret ? 'password' : 'text'} autoComplete={secret ? 'current-password' : 'off'} value={value} onChange={(e) => setValue(e.target.value)} aria-label={label} />
       </Field>
-      <div className="row actions"><button type="submit" className="primary"><IconCheck size={16} aria-hidden />{confirmLabel}</button><Button icon={IconClose} onClick={() => done(null)}>Batal</Button></div>
+      <div className="row actions"><button type="submit" className="primary"><IconCheck size={16} aria-hidden />{confirmLabel}</button><Button icon={IconClose} onClick={() => done(null)}>{t('shell.dlg.cancel')}</Button></div>
     </form>
   );
 }
@@ -98,9 +99,9 @@ function TextBody({ a, secret, title, label, confirmLabel, icon, close }: {
 function SecretBody({ a, close }: { a: Extract<Active, { kind: 'secret' }>; close: () => void }) {
   useEffect(() => { if (a.persistent) return undefined; const t = setTimeout(close, SECRET_VISIBLE_MS); return () => clearTimeout(t); }, [close, a.persistent]);
   const copy = async () => {
-    if (!(await copyText(a.secret))) { toast('Gagal menyalin; pilih teks lalu salin manual', true); return; }
-    if (a.persistent) { toast('Tersalin'); return; }
-    toast('Tersalin. Papan klip dikosongkan setelah 30 detik.');
+    if (!(await copyText(a.secret))) { toast(t('shell.dlg.copyFail'), true); return; }
+    if (a.persistent) { toast(t('shell.dlg.copied')); return; }
+    toast(t('shell.dlg.copiedClear'));
     setTimeout(() => { void clearClipboard(); }, SECRET_VISIBLE_MS);
   };
   return (
@@ -108,8 +109,8 @@ function SecretBody({ a, close }: { a: Extract<Active, { kind: 'secret' }>; clos
       <ModalTitle><IconKey size={16} aria-hidden />{a.title}</ModalTitle>
       {a.sub && <p className="note">{a.sub}</p>}
       <pre className="out" style={{ fontSize: '.95rem', wordBreak: 'break-all' }}>{a.secret}</pre>
-      {!a.persistent && <span className="lbl">Disembunyikan otomatis dalam 30 detik</span>}
-      <div className="row actions"><Button primary icon={IconCopy} onClick={copy}>Salin</Button><Button icon={IconClose} onClick={close}>Tutup</Button></div>
+      {!a.persistent && <span className="lbl">{t('shell.dlg.autoHide')}</span>}
+      <div className="row actions"><Button primary icon={IconCopy} onClick={copy}>{t('shell.dlg.copy')}</Button><Button icon={IconClose} onClick={close}>{t('shell.dlg.close')}</Button></div>
     </div>
   );
 }

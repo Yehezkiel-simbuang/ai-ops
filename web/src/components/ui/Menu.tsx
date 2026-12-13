@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import type { IconType } from '../icons';
 import { IconMore } from '../icons';
+import { t } from '@/i18n';
 
 export interface MenuItem { label: string; icon?: IconType; danger?: boolean; hidden?: boolean; onSelect: () => unknown }
 
@@ -23,7 +24,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   };
   return (
     <div className="menu" ref={box}>
-      <button type="button" aria-label={label} title="Aksi lain" aria-haspopup="menu" aria-expanded={open} aria-controls={id} className="icon-btn" onClick={toggle}><IconMore size={16} aria-hidden /></button>
+      <button type="button" aria-label={label} title={t('shell.menu.more')} aria-haspopup="menu" aria-expanded={open} aria-controls={id} className="icon-btn" onClick={toggle}><IconMore size={16} aria-hidden /></button>
       {open && (
         <div className="menu-list" role="menu" id={id} style={place}>
           {shown.map((i) => (

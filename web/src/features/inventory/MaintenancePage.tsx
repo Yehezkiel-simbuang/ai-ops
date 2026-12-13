@@ -12,16 +12,17 @@ import { MaintenanceGrid } from './InventoryGrids';
 import { TaskForm, TemplatePicker } from './MaintenanceList';
 import { PatchingPanel } from './PatchingPanel';
 import { PatchPlansPanel } from './PatchPlansPanel';
+import { t } from '@/i18n';
 
 /** Tugas baru dari mana saja: pilih server dulu, lalu isi tugas sendiri atau ambil dari templat standar. */
 export function NewTaskAnywhere({ open, onClose }: { open: boolean; onClose: () => void }) {
   const servers = useQuery(q.servers()), [picked, setPicked] = useState(''), list = servers.data ?? [], serverId = Number(picked || list[0]?.id || 0);
   return (
     <Modal open={open} onClose={onClose}>
-      {!serverId ? <Empty>Belum ada server. Tambahkan server dulu di halaman Server.</Empty> : (
+      {!serverId ? <Empty>{t('inventory.page.noServers')}</Empty> : (
         <div className="form">
-          <ModalTitle><IconTimer size={16} aria-hidden />Tugas pemeliharaan baru</ModalTitle>
-          <Field label="Untuk server"><select value={serverId} onChange={(e) => setPicked(e.target.value)} aria-label="Untuk server">{list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+          <ModalTitle><IconTimer size={16} aria-hidden />{t('inventory.task.newTitle')}</ModalTitle>
+          <Field label={t('inventory.page.forServer')}><select value={serverId} onChange={(e) => setPicked(e.target.value)} aria-label={t('inventory.page.forServer')}>{list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           <TaskForm key={serverId} serverId={serverId} onClose={onClose} bare />
           <TemplatePicker serverId={serverId} />
         </div>
@@ -35,18 +36,18 @@ export function MaintenanceBody({ search = '' }: { search?: string }) {
   return (
     <>
       <Async query={query}>{(all) => {
-        const n = (s: string) => all.filter((t) => t.status === s).length;
+        const n = (s: string) => all.filter((x) => x.status === s).length;
         return (
           <>
-            <Tiles><Tile value={n('terlambat')} label="Terlambat" /><Tile value={n('segera')} label="Segera (7 hari)" /><Tile value={n('ok')} label="Aman" /></Tiles>
-            <div className="row" style={{ margin: '10px 0' }}><Button primary icon={IconPlus} onClick={() => setCreating(true)}>Tugas baru</Button></div>
-            {!all.length && <Empty>Belum ada tugas pemeliharaan. Tekan <b>Tugas baru</b>, lalu pilih server dan ambil dari templat standar (mis. cek backup, rotasi log, pembaruan sistem) atau isi sendiri.</Empty>}
+            <Tiles><Tile value={n('terlambat')} label={t('inventory.page.late')} /><Tile value={n('segera')} label={t('inventory.page.soon')} /><Tile value={n('ok')} label={t('inventory.page.safe')} /></Tiles>
+            <div className="row" style={{ margin: '10px 0' }}><Button primary icon={IconPlus} onClick={() => setCreating(true)}>{t('inventory.page.newTask')}</Button></div>
+            {!all.length && <Empty>{t('inventory.page.empty1')}<b>{t('inventory.page.newTask')}</b>{t('inventory.page.empty2')}</Empty>}
           </>
         );
       }}</Async>
       <PatchingPanel />
       <PatchPlansPanel />
-      <Async query={query}>{(rows) => rows.length ? <MaintenanceGrid rows={rows.filter((t) => !needle || `${t.title} ${t.server_name ?? ''}`.toLowerCase().includes(needle))} searching={!!needle} /> : null}</Async>
+      <Async query={query}>{(rows) => rows.length ? <MaintenanceGrid rows={rows.filter((x) => !needle || `${x.title} ${x.server_name ?? ''}`.toLowerCase().includes(needle))} searching={!!needle} /> : null}</Async>
       <NewTaskAnywhere open={creating} onClose={() => setCreating(false)} />
     </>
   );
@@ -55,8 +56,8 @@ export function MaintenanceBody({ search = '' }: { search?: string }) {
 export function MaintenancePage() {
   return (
     <>
-      <PageHead title="Pemeliharaan" icon={IconTimer} />
-      <Note>Tugas berulang yang harus Anda kerjakan: jadwal perawatan, pembaruan sistem, dan rencana patch. Yang terlambat dihitung di menu dan di judul tab.</Note>
+      <PageHead title={t('inventory.page.title')} icon={IconTimer} />
+      <Note>{t('inventory.page.note')}</Note>
       <MaintenanceBody />
     </>
   );

@@ -13,10 +13,11 @@ import { Hint } from '@/components/ui/Layout';
 import { IconClose, IconPlus } from '@/components/icons';
 import { post } from '@/lib/api';
 import { ModalTitle } from '@/components/ui/Modal';
+import { t as i18n } from '@/i18n';
 
 const HOLE = /\[ISI:[^\]]*\]/;
 const HOLES = /\[ISI:([^\]]*)\]/g;
-const meta = (t: RunTemplate): string => `${t.steps.length} langkah${t.ask?.length ? ` | perlu Anda isi: ${t.ask.length}` : ''}`;
+const meta = (t: RunTemplate): string => (t.ask?.length ? i18n('setup.new.metaAsk', { n: t.steps.length, ask: t.ask.length }) : i18n('setup.new.stepsN', { n: t.steps.length }));
 
 /** Bagian [ISI: ...] yang unik di tujuan templat, berurutan menurut kemunculannya; teksnya sebagai label kolom. */
 export function holesOf(goal: string): Array<{ token: string; label: string }> {
@@ -32,11 +33,11 @@ export function applyFills(goal: string, fills: Record<string, string>): string 
 function TemplatePicker({ templates, value, onPick }: { templates: RunTemplate[]; value: RunTemplate | null; onPick: (t: RunTemplate) => void }) {
   const [term, setTerm] = useState(''), needle = term.trim().toLowerCase();
   const shown = templates.filter((t) => !needle || `${t.name} ${t.category ?? ''} ${t.id}`.toLowerCase().includes(needle));
-  const groups = [...shown.reduce((m, t) => m.set(t.category ?? 'Lainnya', [...(m.get(t.category ?? 'Lainnya') ?? []), t]), new Map<string, RunTemplate[]>())];
+  const other = i18n('setup.new.otherCat'), groups = [...shown.reduce((m, t) => m.set(t.category ?? other, [...(m.get(t.category ?? other) ?? []), t]), new Map<string, RunTemplate[]>())];
   return (
-    <section className="setup-block setup-pick" aria-label="Pilih templat">
-      <h3>1. Pilih templat <span className="lbl">(opsional)</span></h3>
-      <input type="search" aria-label="Cari templat" placeholder="Cari: postgres, laravel, redis, load balancer..." value={term} onChange={(e) => setTerm(e.target.value)} />
+    <section className="setup-block setup-pick" aria-label={i18n('setup.new.pickAria')}>
+      <h3>{i18n('setup.new.pickTitle')}<span className="lbl">{i18n('setup.new.optional')}</span></h3>
+      <input type="search" aria-label={i18n('setup.new.searchAria')} placeholder={i18n('setup.new.searchPh')} value={term} onChange={(e) => setTerm(e.target.value)} />
       <div className="stack">
         {groups.map(([cat, list]) => (
           <div key={cat} role="group" aria-label={cat}>
@@ -47,7 +48,7 @@ function TemplatePicker({ templates, value, onPick }: { templates: RunTemplate[]
               </button>))}</div>
           </div>
         ))}
-        {!shown.length && <p className="lbl">Tidak ada templat yang cocok. Anda tetap bisa menulis tujuan sendiri di blok sebelah.</p>}
+        {!shown.length && <p className="lbl">{i18n('setup.new.noMatch')}</p>}
       </div>
     </section>
   );
@@ -72,42 +73,42 @@ export function NewRunForm({ servers, templates, onClose }: { servers: Server[];
   const todo = holes.filter((h) => !(fills[h.token] ?? '').trim()).length;
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-      <ModalTitle><IconPlus size={16} aria-hidden />Proses baru</ModalTitle>
+      <ModalTitle><IconPlus size={16} aria-hidden />{i18n('setup.newRun')}</ModalTitle>
       <div className="setup-split">
         <TemplatePicker templates={templates} value={template} onPick={pick} />
-        <section className="setup-block" aria-label="Atur proses">
-          <h3>2. Atur proses</h3>
+        <section className="setup-block" aria-label={i18n('setup.new.configAria')}>
+          <h3>{i18n('setup.new.configTitle')}</h3>
           {servers.length
-            ? <Field label="Server"><select aria-label="Server tujuan" {...bind('serverId')}>{servers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.host})</option>)}</select></Field>
-            : <Hint><Link to="/server">Tambahkan server dulu</Link></Hint>}
+            ? <Field label={i18n('setup.new.server')}><select aria-label={i18n('setup.targetServer')} {...bind('serverId')}>{servers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.host})</option>)}</select></Field>
+            : <Hint><Link to="/server">{i18n('setup.addServerFirst')}</Link></Hint>}
           {template
             ? (
               <div className="tpl-chosen">
                 <div className="row"><b>{template.name}</b>{template.category && <Badge>{template.category}</Badge>}</div>
-                <Fold title="Rencana langkah" hint={`${template.steps.length} langkah`}><ol className="lbl" style={{ margin: 0, paddingLeft: 18 }}>{template.steps.map((s) => <li key={s}>{s}</li>)}</ol></Fold>
+                <Fold title={i18n('setup.new.plan')} hint={i18n('setup.new.stepsN', { n: template.steps.length })}><ol className="lbl" style={{ margin: 0, paddingLeft: 18 }}>{template.steps.map((s) => <li key={s}>{s}</li>)}</ol></Fold>
               </div>
             )
-            : <p className="lbl">Pilih templat di blok kiri, atau tulis tujuan sendiri di bawah.</p>}
+            : <p className="lbl">{i18n('setup.new.pickHint')}</p>}
           {holes.length > 0 && (
-            <fieldset className="tpl-fills" aria-label="Isian yang dibutuhkan">
-              <legend>Isi dulu ({todo > 0 ? `${todo} dari ${holes.length} belum diisi` : 'semua terisi'})</legend>
-              <p className="lbl" style={{ margin: 0 }}>Agen tidak menebak nilai ini. Tulis "tidak ada" bila memang tidak dipakai.</p>
-              {holes.map((h) => <Field key={h.token} label={h.label}><input aria-label={h.label} placeholder="isi di sini" value={fills[h.token] ?? ''} onChange={(e) => fill(h.token, e.target.value)} /></Field>)}
+            <fieldset className="tpl-fills" aria-label={i18n('setup.new.fillsAria')}>
+              <legend>{i18n('setup.new.fillLegend', { status: todo > 0 ? i18n('setup.new.fillTodo', { todo, total: holes.length }) : i18n('setup.new.fillDone') })}</legend>
+              <p className="lbl" style={{ margin: 0 }}>{i18n('setup.new.fillNote')}</p>
+              {holes.map((h) => <Field key={h.token} label={h.label}><input aria-label={h.label} placeholder={i18n('setup.new.fillPh')} value={fills[h.token] ?? ''} onChange={(e) => fill(h.token, e.target.value)} /></Field>)}
             </fieldset>
           )}
-          <Field label="Nama (opsional)"><input placeholder="otomatis" {...bind('name')} /></Field>
-          <Field label="Tujuan"><textarea style={{ minHeight: template ? 200 : 110 }} placeholder="Contoh: Diagnosis lalu tuning MySQL dan PHP-FPM agar login tidak 504. Jangan restart layanan di jam kerja." value={String(values.goal)} onChange={(e) => { setManual(true); set('goal', e.target.value); }} /></Field>
-          <Field label="Folder proyek" hint="Bila diisi, rencana langkah dibuat dari analisis proyek (rekomendasi lengkap dengan bukti). Tidak dipakai bila Anda memilih templat."><input className="mono" placeholder="D:\work\Proyek (opsional: rencana dibuat dari analisis kode)" {...bind('dir')} /></Field>
+          <Field label={i18n('setup.new.name')}><input placeholder={i18n('setup.new.namePh')} {...bind('name')} /></Field>
+          <Field label={i18n('setup.new.goal')}><textarea style={{ minHeight: template ? 200 : 110 }} placeholder={i18n('setup.new.goalPh')} value={String(values.goal)} onChange={(e) => { setManual(true); set('goal', e.target.value); }} /></Field>
+          <Field label={i18n('setup.new.dir')} hint={i18n('setup.new.dirHint')}><input className="mono" placeholder={i18n('setup.new.dirPh')} {...bind('dir')} /></Field>
           <div className="cols tight">
-            <Field label="Maks. giliran agen"><input type="number" min={3} max={100} {...bind('maxTurns')} /></Field>
-            <Field label="Anggaran token"><input type="number" min={5000} step={5000} {...bind('tokenBudget')} /></Field>
+            <Field label={i18n('setup.new.maxTurns')}><input type="number" min={3} max={100} {...bind('maxTurns')} /></Field>
+            <Field label={i18n('setup.new.budget')}><input type="number" min={5000} step={5000} {...bind('tokenBudget')} /></Field>
           </div>
-          {unfilled && <p className="lbl" role="alert" style={{ color: 'var(--bad)' }}>Tujuan masih berisi {unfilled[0]}. {holes.length ? 'Lengkapi kolom "Isi dulu" di atas' : 'Ganti dengan nilai sebenarnya'} (atau tulis "tidak ada") sebelum membuat proses.</p>}
+          {unfilled && <p className="lbl" role="alert" style={{ color: 'var(--bad)' }}>{i18n('setup.new.unfilled', { hole: unfilled[0], how: holes.length ? i18n('setup.new.howFill') : i18n('setup.new.howReplace') })}</p>}
           <div className="row actions">
-            <button type="submit" className="primary" disabled={create.isPending || !servers.length || !!unfilled}><IconPlus size={16} aria-hidden />Buat proses</button>
-            <Button icon={IconClose} onClick={onClose}>Batal</Button>
+            <button type="submit" className="primary" disabled={create.isPending || !servers.length || !!unfilled}><IconPlus size={16} aria-hidden />{i18n('setup.create')}</button>
+            <Button icon={IconClose} onClick={onClose}>{i18n('setup.cancel')}</Button>
           </div>
-          <p className="lbl">Membuat proses tidak menjalankan apa pun. Agen baru bekerja setelah Anda menekan Mulai, dan setiap perubahan tetap menunggu persetujuan Anda.</p>
+          <p className="lbl">{i18n('setup.createNote')}</p>
         </section>
       </div>
     </form>

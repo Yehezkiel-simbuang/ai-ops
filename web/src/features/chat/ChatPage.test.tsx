@@ -115,7 +115,7 @@ describe('halaman Chat', () => {
 describe('ChatPage: daftar server di kiri', () => {
   const servers = [{ id: 7, name: 'vm-uji', host: '10.0.0.9', username: 'ubuntu', last_status: 'ok' }, { id: 8, name: 'srv-bgso', host: '10.0.0.8', username: 'root', last_status: 'tidak terjangkau' }];
   const open = (route: string) => renderWithProviders(<Routes><Route path="/chat" element={<ChatPage />} /><Route path="/chat/:id" element={<ChatPage />} /></Routes>, { route });
-  beforeEach(() => { try { localStorage.clear(); } catch { /* abaikan */ } });
+  beforeEach(() => { try { localStorage.clear(); localStorage.setItem('aiops.lang', 'id'); } catch { /* abaikan */ } });
   it('tanpa server terpilih: daftar dan petunjuk; pencarian menyaring; server terpilih ditandai dan yang terakhir dibuka naik ke atas', async () => {
     mockApi({ 'GET /api/servers': { body: servers } });
     open('/chat');

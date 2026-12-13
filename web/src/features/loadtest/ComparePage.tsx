@@ -8,6 +8,7 @@ import { Hint, Note, PageHead, Section } from '@/components/ui/Layout';
 import { IconGauge, IconInfo } from '@/components/icons';
 import { get } from '@/lib/api';
 import type { Analysis } from './types';
+import { t as tr } from '@/i18n';
 
 export interface CompareItem {
   id: number; name: string; status: string; setup: { name: string; services: Array<{ name: string; image: string }>; limits: string[] } | null;
@@ -27,24 +28,24 @@ export function ComparePage() {
   const maxStages = (list: CompareItem[]) => Math.max(...list.map((t) => t.stages.length));
   return (
     <>
-      <PageHead title="Bandingkan uji beban" icon={IconGauge}><Badge tone="acc" to="/uji-beban">Semua uji</Badge></PageHead>
-      {!ids.includes(',') && <Hint icon={IconInfo}><span>Pilih 2 sampai 4 uji di <Link to="/uji-beban">daftar uji beban</Link>, lalu tekan Bandingkan.</span></Hint>}
+      <PageHead title={tr('loadtest.cmp.title')} icon={IconGauge}><Badge tone="acc" to="/uji-beban">{tr('loadtest.cmp.all')}</Badge></PageHead>
+      {!ids.includes(',') && <Hint icon={IconInfo}><span>{tr('loadtest.cmp.pick1')}<Link to="/uji-beban">{tr('loadtest.cmp.pick2')}</Link>{tr('loadtest.cmp.pick3')}</span></Hint>}
       {ids.includes(',') && <Async query={query}>{(list) => (
         <>
-          <Section title="Ringkasan" icon={IconGauge}>
-            <DataTable textCols={2} heads={['Uji', 'Susunan', 'Sehat sampai (req/dtk)', 'Mulai tidak sehat', 'Selisih kapasitas']} empty=""
+          <Section title={tr('loadtest.cmp.summary')} icon={IconGauge}>
+            <DataTable textCols={2} heads={[tr('loadtest.cmp.h.test'), tr('loadtest.cmp.h.setup'), tr('loadtest.cmp.h.healthy'), tr('loadtest.cmp.h.knee'), tr('loadtest.cmp.h.delta')]} empty=""
               rows={list.map((t, i) => [
                 t.name,
-                t.setup ? `${t.setup.name}: ${t.setup.services.map((s) => s.name).join(', ')}${t.setup.limits.length ? ` (${t.setup.limits.join('; ')})` : ''}` : 'tidak dicatat',
-                t.healthy ? `${t.healthy.vus} pengguna (${t.healthy.rps.toFixed(1)})` : '-',
-                t.knee ? `${t.knee.vus} pengguna: ${t.knee.reason}` : t.healthy ? 'tidak tercapai' : '-',
-                i === 0 ? 'pembanding' : (() => { const d = capacityDelta(list[0]!, t); return d === null ? '-' : `${d > 0 ? '+' : ''}${d}%`; })()
+                t.setup ? `${t.setup.name}: ${t.setup.services.map((s) => s.name).join(', ')}${t.setup.limits.length ? ` (${t.setup.limits.join('; ')})` : ''}` : tr('loadtest.cmp.notRecorded'),
+                t.healthy ? tr('loadtest.cmp.users', { n: t.healthy.vus, rps: t.healthy.rps.toFixed(1) }) : '-',
+                t.knee ? tr('loadtest.cmp.kneeAt', { n: t.knee.vus, reason: t.knee.reason }) : t.healthy ? tr('loadtest.cmp.notReached') : '-',
+                i === 0 ? tr('loadtest.cmp.baseline') : (() => { const d = capacityDelta(list[0]!, t); return d === null ? '-' : `${d > 0 ? '+' : ''}${d}%`; })()
               ])} />
-            <Note>Selisih dihitung dari throughput tahap sehat terakhir terhadap uji pertama. Bandingkan hanya uji dengan skenario, tahap, dan kriteria yang sama; kriteria berbeda membuat "sehat" bermakna lain.</Note>
+            <Note>{tr('loadtest.cmp.note')}</Note>
           </Section>
-          <Section title="Hasil per tahap (p95 ms / req per detik)" icon={IconGauge}>
-            <DataTable textCols={1} heads={['Tahap', ...list.map((t) => t.name)]} empty=""
-              rows={Array.from({ length: maxStages(list) }, (_, i) => [String(i + 1), ...list.map((t) => { const s = t.stages[i]; return s ? `${s.vus} pengguna: ${Math.round(s.p95)} ms / ${s.rps.toFixed(1)}${s.errPct > 0 ? `, err ${s.errPct.toFixed(1)}%` : ''}${s.valid ? '' : ' (tidak murni)'}` : '-'; })])} />
+          <Section title={tr('loadtest.cmp.perStage')} icon={IconGauge}>
+            <DataTable textCols={1} heads={[tr('loadtest.cmp.stage'), ...list.map((t) => t.name)]} empty=""
+              rows={Array.from({ length: maxStages(list) }, (_, i) => [String(i + 1), ...list.map((t) => { const s = t.stages[i]; return s ? `${tr('loadtest.cmp.stageCell', { vus: s.vus, p95: Math.round(s.p95), rps: s.rps.toFixed(1) })}${s.errPct > 0 ? tr('loadtest.cmp.err', { n: s.errPct.toFixed(1) }) : ''}${s.valid ? '' : tr('loadtest.cmp.impure')}` : '-'; })])} />
           </Section>
         </>
       )}</Async>}

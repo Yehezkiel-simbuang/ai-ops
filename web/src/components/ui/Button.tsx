@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent
 import { Link } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { IconArrowRight, type IconType } from '../icons';
+import { t } from '@/i18n';
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
   icon?: IconType;
@@ -19,7 +20,7 @@ export function Button({ icon: Icon, primary, onClick, children, className, disa
     if (!onClick) return;
     setPending(true);
     try { await onClick(e); }
-    catch (err) { toast((err as Error).message || 'Aksi gagal', true); }   // galat aksi selalu tampil ke pengguna dan tidak menjadi unhandled rejection
+    catch (err) { toast((err as Error).message || t('shell.actionFail'), true); }   // galat aksi selalu tampil ke pengguna dan tidak menjadi unhandled rejection
     finally { if (alive.current) setPending(false); }
   };
   const cls = [primary ? 'primary' : '', className ?? ''].filter(Boolean).join(' ') || undefined;

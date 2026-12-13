@@ -2,14 +2,15 @@
 // Dipisah dari tampilan supaya bisa diuji tanpa DOM.
 import type { Verdict } from '@/components/VerdictBanner';
 import type { FleetAlert, FleetItem, Level, ServerStatus } from '@/api/types';
+import { t } from '@/i18n';
 import { rank } from '@/lib/levels';
 
 export const LEVELS: Level[] = ['critical', 'major', 'minor', 'info'];
 export const LEVEL_TEXT: Record<Level, { label: string; tagline: string; hint: string; chip: string; title: string; sub: string }> = {
-  critical: { label: 'Critical', tagline: 'Perlu ditangani segera', hint: 'Layanan inti gagal atau server tidak terjangkau', chip: 'Respon segera', title: 'Insiden perlu ditangani segera', sub: 'Layanan utama terganggu' },
-  major: { label: 'Major', tagline: 'Penurunan yang berarti', hint: 'Beban tinggi, berisiko menjadi Critical', chip: 'Segera investigasi', title: 'Gangguan fungsi parsial', sub: 'Perlu investigasi' },
-  minor: { label: 'Minor', tagline: 'Lihat kalau sempat', hint: 'Peringatan dini dan anomali ringan', chip: 'Lihat kalau sempat', title: 'Peringatan ambang non-darurat', sub: 'Tidak mengganggu produksi' },
-  info: { label: 'Info', tagline: 'Jejak dan catatan', hint: 'Catatan kejadian tanpa tindakan', chip: 'Catatan', title: 'Kejadian informasi', sub: 'Tanpa tindakan' }
+  critical: { label: 'Critical', tagline: t('monitor.level.critical.tagline'), hint: t('monitor.level.critical.hint'), chip: t('monitor.level.critical.chip'), title: t('monitor.level.critical.title'), sub: t('monitor.level.critical.sub') },
+  major: { label: 'Major', tagline: t('monitor.level.major.tagline'), hint: t('monitor.level.major.hint'), chip: t('monitor.level.major.chip'), title: t('monitor.level.major.title'), sub: t('monitor.level.major.sub') },
+  minor: { label: 'Minor', tagline: t('monitor.level.minor.tagline'), hint: t('monitor.level.minor.hint'), chip: t('monitor.level.minor.chip'), title: t('monitor.level.minor.title'), sub: t('monitor.level.minor.sub') },
+  info: { label: 'Info', tagline: t('monitor.level.info.tagline'), hint: t('monitor.level.info.hint'), chip: t('monitor.level.info.chip'), title: t('monitor.level.info.title'), sub: t('monitor.level.info.sub') }
 };
 
 // ---------- server
@@ -43,9 +44,9 @@ export function byServer(alerts: FleetAlert[], level: Level): Array<{ name: stri
 /** "2 di srv-a • 1 di srv-b", paling banyak tiga server, sisanya "+N server lain". */
 export function breakdownText(alerts: FleetAlert[], level: Level): string {
   const rows = byServer(alerts, level);
-  if (!rows.length) return 'Tidak ada';
-  const head = rows.slice(0, 3).map((r) => `${r.n} di ${r.name}`).join(' • ');
-  return rows.length > 3 ? `${head} • +${rows.length - 3} server lain` : head;
+  if (!rows.length) return t('monitor.breakdown.none');
+  const head = rows.slice(0, 3).map((r) => t('monitor.breakdown.on', { n: r.n, name: r.name })).join(' • ');
+  return rows.length > 3 ? `${head} • ${t('monitor.breakdown.more', { n: rows.length - 3 })}` : head;
 }
 export const unackedOf = (alerts: FleetAlert[], level: Level): number => alerts.filter((a) => a.level === level && !a.acked).length;
 
@@ -81,16 +82,16 @@ export function withMinorDigest(alerts: FleetAlert[], enabled: boolean): StreamI
 
 // ---------- vonis armada
 /** "A", "A dan B", "A, B dan C". */
-export const joinId = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} dan ${xs[xs.length - 1]}`);
+export const joinId = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')}${t('monitor.joinAnd')}${xs[xs.length - 1]}`);
 
 export function fleetVerdict(servers: FleetItem[], alerts: FleetAlert[]): { verdict: Verdict; headline: string; detail: string } {
-  if (!servers.length) return { verdict: 'nodata', headline: 'Belum ada server', detail: 'Tambahkan server di menu Server, lalu aktifkan pemantauan.' };
+  if (!servers.length) return { verdict: 'nodata', headline: t('monitor.verdict.noServer'), detail: t('monitor.verdict.noServerDetail') };
   const open = alerts.filter((a) => a.level !== 'info'), c = levelCounts(open);
   const down = servers.filter((s) => s.status === 'tidak terjangkau').length, hit = new Set(open.map((a) => a.server_id)).size;
   const parts = [c.critical ? `${c.critical} Critical` : '', c.major ? `${c.major} Major` : '', c.minor ? `${c.minor} Minor` : ''].filter(Boolean);
-  if (down) return { verdict: 'down', headline: `${down} dari ${servers.length} server tidak terjangkau`, detail: parts.length ? `${parts.join(', ')} tersebar di ${hit} server.` : 'Belum ada peringatan lain.' };
-  if (c.critical) return { verdict: 'crit', headline: `${joinId(parts)} di ${hit} dari ${servers.length} server`, detail: 'Mulai dari yang Critical. Banyak masalah di satu armada sering berasal dari satu sumber; lihat laporan analisis AI di kanan.' };
-  if (c.major || c.minor) return { verdict: 'warn', headline: `${joinId(parts)} di ${hit} dari ${servers.length} server`, detail: c.major ? 'Ada yang berisiko menjadi Critical. Periksa Major lebih dulu.' : 'Hanya peringatan dini. Lihat kalau sempat.' };
-  if (servers.every((s) => s.status === 'belum')) return { verdict: 'nodata', headline: 'Belum ada data', detail: 'Tekan "Periksa semua server" untuk pemeriksaan pertama.' };
-  return { verdict: 'ok', headline: `Semua ${servers.length} server sehat`, detail: 'Tidak ada peringatan yang perlu ditangani.' };
+  if (down) return { verdict: 'down', headline: t('monitor.verdict.down', { down, total: servers.length }), detail: parts.length ? t('monitor.verdict.downSpread', { parts: parts.join(', '), hit }) : t('monitor.verdict.downNone') };
+  if (c.critical) return { verdict: 'crit', headline: t('monitor.verdict.across', { parts: joinId(parts), hit, total: servers.length }), detail: t('monitor.verdict.critDetail') };
+  if (c.major || c.minor) return { verdict: 'warn', headline: t('monitor.verdict.across', { parts: joinId(parts), hit, total: servers.length }), detail: c.major ? t('monitor.verdict.majorDetail') : t('monitor.verdict.minorDetail') };
+  if (servers.every((s) => s.status === 'belum')) return { verdict: 'nodata', headline: t('monitor.verdict.nodata'), detail: t('monitor.verdict.nodataDetail') };
+  return { verdict: 'ok', headline: t('monitor.verdict.allOk', { n: servers.length }), detail: t('monitor.verdict.allOkDetail') };
 }

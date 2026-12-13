@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Note } from '@/components/ui/Layout';
 import { IconPlus, IconSearch } from '@/components/icons';
 import { useDebounced } from '@/lib/useDebounced';
+import { t } from '@/i18n';
 import { CredentialDialog } from './CredentialDialog';
 import { VaultGrid } from './InventoryGrids';
 
@@ -15,11 +16,11 @@ export function VaultTab({ initialSearch = '' }: { initialSearch?: string }) {
   return (
     <>
       <div className="row" style={{ marginBottom: 10 }}>
-        <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label="Cari kredensial" placeholder="Cari kredensial atau server..." value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+        <label className="searchbox"><IconSearch size={14} aria-hidden /><input type="search" aria-label={t('inventory.vault.searchAria')} placeholder={t('inventory.vault.searchPh')} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
         <div className="grow" />
-        <Button primary icon={IconPlus} onClick={() => setCreating(true)}>Kredensial baru</Button>
+        <Button primary icon={IconPlus} onClick={() => setCreating(true)}>{t('inventory.vault.new')}</Button>
       </div>
-      <Note>Password terenkripsi; melihatnya butuh konfirmasi password akun dan tercatat di audit. Kredensial yang lewat jadwal rotasi ditandai "ganti". Aplikasi tidak mengubah password di server; Anda yang menerapkannya.</Note>
+      <Note>{t('inventory.vault.note')}</Note>
       <div style={{ marginTop: 10 }}><Async query={query}>{(rows) => <VaultGrid rows={rows} searching={!!term} />}</Async></div>
       <CredentialDialog open={creating} onClose={() => setCreating(false)} serverId={null} />
     </>

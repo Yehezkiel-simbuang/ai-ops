@@ -1,10 +1,11 @@
 // Logika murni tabel data: urutkan, potong per halaman, dan susun nomor halaman. Dipisah dari tampilan agar mudah diuji.
+import { locale } from '@/i18n';
 export type SortDir = 'asc' | 'desc';
 
-/** Mengurutkan salinan: nilai kosong selalu di akhir; teks dibandingkan menurut aturan bahasa Indonesia dan angka alami. */
+/** Mengurutkan salinan: nilai kosong selalu di akhir; teks dibandingkan menurut aturan bahasa yang dipilih dan angka alami. */
 export function sortRows<T>(rows: T[], value: ((r: T) => string | number | null | undefined) | undefined, dir: SortDir): T[] {
   if (!value) return rows;
-  const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' }), sign = dir === 'asc' ? 1 : -1;
+  const collator = new Intl.Collator(locale(), { numeric: true, sensitivity: 'base' }), sign = dir === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {
     const x = value(a), y = value(b), xe = x == null || x === '', ye = y == null || y === '';
     if (xe || ye) return xe && ye ? 0 : xe ? 1 : -1;

@@ -108,3 +108,5 @@ dialog.dlg::backdrop { background: rgba(18, 21, 26, .45); }
 .login-wrap.single { grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--bg); }
 .login-wrap.single .login-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 24px; box-shadow: var(--shadow-1); }
 @media (max-width: 860px) { .login-wrap { grid-template-columns: minmax(0, 1fr); } .login-art { display: none; } }
+
+.langsel { height: 28px; min-height: 28px; width: auto; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink-2); font: 600 12px inherit; cursor: pointer; }

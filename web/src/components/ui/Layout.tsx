@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { IconType } from '../icons';
 import { IconBulb } from '../icons';
+import { t } from '@/i18n';
 
 export function PageHead({ title, icon: Icon, children }: { title: ReactNode; icon?: IconType; children?: ReactNode }) {
   return (
@@ -29,7 +30,7 @@ export function Hint({ icon: Icon = IconBulb, children }: { icon?: IconType; chi
   return <div className="hint"><Icon size={16} aria-hidden /><div>{children}</div></div>;
 }
 
-export const Loading = () => <div className="empty">Memuat...</div>;
+export const Loading = () => <div className="empty">{t('shell.loading')}</div>;
 
 export const Note = ({ children, className = '' }: { children: ReactNode; className?: string }) => <p className={`note ${className}`.trim()}>{children}</p>;
 

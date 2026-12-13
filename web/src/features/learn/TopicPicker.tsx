@@ -1,6 +1,7 @@
 // Pemilih topik yang tetap rapi walau topiknya puluhan: tombol berisi topik sekarang, daftar berkelompok dengan pencarian, dan tombol sebelumnya/berikutnya.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconChevronDown } from '@/components/icons';
+import { t } from '@/i18n';
 import type { Topic } from './topics';
 
 interface Props { topics: Topic[]; currentId: string; onPick: (id: string) => void }
@@ -31,16 +32,16 @@ export function TopicPicker({ topics, currentId, onPick }: Props) {
   const pick = (id: string) => { onPick(id); setOpen(false); setQuery(''); };
   return (
     <div className="learn-picker" ref={box}>
-      <button type="button" className="learn-step-btn" aria-label="Topik sebelumnya" disabled={idx === 0} onClick={() => pick(topics[idx - 1]!.id)}>&lsaquo;</button>
-      <button type="button" className="learn-picker-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={`Pilih topik. Sekarang: ${cur.title}`} onClick={() => setOpen(!open)}>
-        <span className="cat">{cur.category}</span><b>{cur.title}</b><span className="pos">{idx + 1} dari {topics.length}</span><IconChevronDown size={16} aria-hidden />
+      <button type="button" className="learn-step-btn" aria-label={t('learn.pick.prev')} disabled={idx === 0} onClick={() => pick(topics[idx - 1]!.id)}>&lsaquo;</button>
+      <button type="button" className="learn-picker-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={t('learn.pick.aria', { title: cur.title })} onClick={() => setOpen(!open)}>
+        <span className="cat">{cur.category}</span><b>{cur.title}</b><span className="pos">{t('learn.pick.pos', { n: idx + 1, total: topics.length })}</span><IconChevronDown size={16} aria-hidden />
       </button>
-      <button type="button" className="learn-step-btn" aria-label="Topik berikutnya" disabled={idx === topics.length - 1} onClick={() => pick(topics[idx + 1]!.id)}>&rsaquo;</button>
+      <button type="button" className="learn-step-btn" aria-label={t('learn.pick.next')} disabled={idx === topics.length - 1} onClick={() => pick(topics[idx + 1]!.id)}>&rsaquo;</button>
       {open && (
-        <div className="learn-pop" role="dialog" aria-label="Daftar topik">
-          <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari topik (misalnya redis)" aria-label="Cari topik" />
+        <div className="learn-pop" role="dialog" aria-label={t('learn.pick.list')}>
+          <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('learn.pick.placeholder')} aria-label={t('learn.pick.search')} />
           <div className="learn-pop-list">
-            {groups.length === 0 && <p className="lbl">Tidak ada topik yang cocok.</p>}
+            {groups.length === 0 && <p className="lbl">{t('learn.pick.none')}</p>}
             {groups.map(([cat, list]) => (
               <section key={cat}>
                 <h3>{cat} <em>{list.length}</em></h3>

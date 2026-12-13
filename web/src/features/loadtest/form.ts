@@ -1,5 +1,6 @@
 // Logika murni formulir uji beban (mudah diuji): nilai awal, preset tahap, dan penyusunan muatan untuk API.
 import type { LoadCriteria, LoadRequest, LoadScrape, LoadStage, NewLoadTest } from './types';
+import { t } from '@/i18n';
 
 export interface FormState {
   name: string; target: string; requests: LoadRequest[]; thinkSeconds: number; stages: LoadStage[]; criteria: LoadCriteria;
@@ -7,7 +8,7 @@ export interface FormState {
 }
 
 export const initialForm = (): FormState => ({
-  name: '', target: '', requests: [{ name: 'beranda', method: 'GET', path: '/', weight: 1 }], thinkSeconds: 1,
+  name: '', target: '', requests: [{ name: t('loadtest.form.home'), method: 'GET', path: '/', weight: 1 }], thinkSeconds: 1,
   stages: stagePreset('bertahap'), criteria: { p95Ms: 1000, errPct: 1 }, headers: [], scrape: [], confirm: false
 });
 
@@ -17,7 +18,7 @@ const PRESETS: Record<PresetKind, { vus: number[]; seconds: number }> = {
   bertahap: { vus: [10, 25, 50, 100, 200], seconds: 30 },
   panjang: { vus: [10, 25, 50, 100, 200, 400], seconds: 60 }
 };
-export const PRESET_LABELS: Record<PresetKind, string> = { cepat: 'Cepat (5, 20, 80 pengguna x 15 dtk)', bertahap: 'Bertahap (10 sampai 200 x 30 dtk)', panjang: 'Panjang (10 sampai 400 x 60 dtk)' };
+export const PRESET_LABELS: Record<PresetKind, string> = { cepat: t('loadtest.form.preset.cepat'), bertahap: t('loadtest.form.preset.bertahap'), panjang: t('loadtest.form.preset.panjang') };
 
 export function stagePreset(kind: PresetKind): LoadStage[] { const p = PRESETS[kind]; return p.vus.map((vus) => ({ vus, seconds: p.seconds })); }
 
@@ -39,11 +40,11 @@ export function buildPayload(f: FormState): NewLoadTest {
 /** Pesan masalah yang bisa dideteksi sebelum mengirim; kosong = boleh kirim. */
 export function problems(f: FormState): string[] {
   const out: string[] = [];
-  if (!f.name.trim()) out.push('Nama uji wajib diisi');
-  if (!/^https?:\/\/\S+$/.test(f.target.trim())) out.push('Target harus berupa alamat http:// atau https://');
-  if (f.requests.some((r) => !r.path.trim().startsWith('/'))) out.push('Path request harus diawali /');
-  if (!f.stages.length) out.push('Minimal satu tahap');
-  if (totalSeconds(f.stages) > 3600) out.push('Total durasi maksimal 3600 detik');
-  if (!f.confirm) out.push('Centang konfirmasi bahwa target BUKAN produksi');
+  if (!f.name.trim()) out.push(t('loadtest.form.p.name'));
+  if (!/^https?:\/\/\S+$/.test(f.target.trim())) out.push(t('loadtest.form.p.target'));
+  if (f.requests.some((r) => !r.path.trim().startsWith('/'))) out.push(t('loadtest.form.p.path'));
+  if (!f.stages.length) out.push(t('loadtest.form.p.stage'));
+  if (totalSeconds(f.stages) > 3600) out.push(t('loadtest.form.p.duration'));
+  if (!f.confirm) out.push(t('loadtest.form.p.confirm'));
   return out;
 }

@@ -57,3 +57,7 @@ desktop.ini
 !.vscode/extensions.json
 *.code-workspace
 .claude/
+
+# ---------- Alat bantu pribadi (rekaman video demo) dan hasil npm pack ----------
+demo-video/
+*.tgz
